@@ -134,10 +134,13 @@ if(!opt){opt=route(LAT,LON,T0,false);warn.push('I er under den anbefalede nordli
 if(!opt){const s=sim(LAT,LON,[GATE,FIN],T0);opt=s.tr.concat([[FIN[0],FIN[1],r1(s.t)]]);warn.push('Ingen farbar rute i modellen lige nu (modvind). Overvej paraanker og vent på vindskifte.')}
 // foerste doegn i to ben a 12 timer: proev kurspar, find baandet inden for 2 timer af det bedste. Bliv paa baadens kurs, hvis den ligger i baandet; drej kun efter 12 timer, hvis det giver mindst 1 time.
 function leg12(la,lo,c,h0){for(let h=h0;h<h0+12;h+=3){const v=Math.max(0.3,solve(c,wind(la,lo,T0+h*36e5),la,lo)[0]);la+=v*3*Math.cos(c*R)/60;lo+=v*3*Math.sin(c*R)/60/Math.cos(la*R)}return[la,lo]}
+function legH(la,lo,c,h0,H){for(let h=h0;h<h0+H;h+=3){const v=Math.max(0.3,solve(c,wind(la,lo,T0+h*36e5),la,lo)[0]);la+=v*3*Math.cos(c*R)/60;lo+=v*3*Math.sin(c*R)/60/Math.cos(la*R)}return[la,lo]}
+// fire straek a 6 timer (vinddata kommer hver 6. time), derefter bedste rute
+function seq(cs){let p=[LAT,LON];cs.forEach((c,i)=>{p=legH(p[0],p[1],c,i*6,6)});SS=9;const rt=route(p[0],p[1],T0+864e5)||route(p[0],p[1],T0+864e5,false);SS=3;return rt?24+rt[rt.length-1][2]:null}
 function pair(c1,c2,full){const a=leg12(LAT,LON,c1,0),b=leg12(a[0],a[1],c2,12);SS=full?3:9;const rt=route(b[0],b[1],T0+864e5)||route(b[0],b[1],T0+864e5,false);SS=3;return rt?{c1,c2,a,b,t:24+rt[rt.length-1][2],rt}:null}
 // roligste kurs i krydssoe (vindsoeen skraat agterfra), ellers null
 function seaC(t){const q=wavAt(LAT,LON,t);if(q&&q.s1[0]!=null&&q.ww[0]!=null){if(xsAt(t,LAT,LON)>0.88)return null;const z=xsw(q);return Math.round(nrm(Math.atan2(2*Math.sin(q.ww[1]*R)+Math.sin(z[1]*R),2*Math.cos(q.ww[1]*R)+Math.cos(z[1]*R))/R+180))}const w=sj&&sj.sw;if(!w||!w.d)return null;const i=w.d.indexOf(new Date(t).toISOString().slice(0,10));if(i<0||w.h[i]==null||w.wwh[i]==null||w.dir[i]==null||w.wwd[i]==null)return null;const an=Math.abs(((w.dir[i]-w.wwd[i]+540)%360)-180);if(!(w.h[i]>=1.4&&w.wwh[i]>=1.4&&an>=55))return null;return Math.round(nrm(Math.atan2(2*Math.sin(w.wwd[i]*R)+Math.sin(w.dir[i]*R),2*Math.cos(w.wwd[i]*R)+Math.cos(w.dir[i]*R))/R+180))}
-let band=null,band2=null,hold=null,pick=null,sens=null,imp=null,stab=null,conf=null,fine=null,seaAdj=null,cP=null,turnS=null;const PV=st.last&&st.last.cog!=null?st.last.cog:null,DB=leg(LAT,LON,GATE[0],GATE[1])[1];const C0=Math.round(COG);
+let legs6=null,ownC=null,band=null,band2=null,hold=null,pick=null,sens=null,imp=null,stab=null,conf=null,fine=null,seaAdj=null,cP=null,turnS=null;const PV=st.last&&st.last.cog!=null?st.last.cog:null,DB=leg(LAT,LON,GATE[0],GATE[1])[1];const C0=Math.round(COG);
 if(DTF>150){const CS=[228,240,252,264,276,288],P=[];for(const c1 of CS)for(const c2 of CS){const p=pair(c1,c2);if(p)P.push(p)}
  if(SOG>=0.8&&C0>=200&&C0<=310&&!CS.includes(C0))for(const c2 of CS.concat([C0])){const p=pair(C0,c2);if(p)P.push(p)}
  if(PV!=null&&PV!=C0&&!CS.includes(PV))for(const c2 of CS.concat([PV])){const p=pair(PV,c2);if(p)P.push(p)}
@@ -170,7 +173,12 @@ if(DTF>150){const CS=[228,240,252,264,276,288],P=[];for(const c1 of CS)for(const
     // pris for at holde 12 grader sydligere de foerste 12 timer
     const ps=pair(cP-12,c2f==null?cP:c2f),p0=pair(cP,c2f==null?cP:c2f);if(ps&&p0)turnS=r1(Math.max(0,ps.t-p0.t))}
    else band=[Math.min(c1,...inb),Math.max(c1,...inb)];
-   band2=[Math.min(p2.c2,...in2),Math.max(p2.c2,...in2)];pick=pair(cP,p2.c2==c1?cP:p2.c2,true)||p2}
+   band2=[Math.min(p2.c2,...in2),Math.max(p2.c2,...in2)];const c2e=p2.c2==c1?cP:p2.c2;pick=pair(cP,c2e,true)||p2;
+   // straek a 6 timer: foerste straek er raadet; de tre naeste maa afvige i trin a 4 grader. Bruges kun, naar gevinsten er mindst 1 time.
+   {let L=[cP,cP,c2e,c2e];const t0=seq(L);if(t0!=null){let tb=t0;for(let ps=0;ps<2;ps++)for(let i=1;i<4;i++){let bc=L[i];for(const d of[-8,-4,4,8]){const c=L[i]+d;if(c<200||c>310)continue;const M=L.slice();M[i]=c;const t=seq(M);if(t!=null&&t<tb-0.3){tb=t;bc=c}}L[i]=bc}
+    const g=r1(Math.max(0,t0-tb)),use=g>=1,F=use?L:[cP,cP,c2e,c2e];legs6={gain:g,use,legs:F.map((c,i)=>({fra:new Date(T0+i*216e5).toISOString(),til:new Date(T0+(i+1)*216e5).toISOString(),cog:c}))}}}
+   // prisen for at fortsaette baadens nuvaerende GPS-kurs i 12 og 24 timer
+   if(SOG>=0.8&&C0>=200&&C0<=310){const p0=pair(cP,c2e),a=pair(C0,c2e),b=pair(C0,C0);if(p0&&a&&b)ownC={cog:C0,h12:r1(Math.max(0,a.t-p0.t)),h24:r1(Math.max(0,b.t-p0.t))}}else ownC={stop:true,sog:SOG}}
   opt=[[r2(LAT),r2(LON),0],[r2(pick.a[0]),r2(pick.a[1]),12]].concat(pick.rt.map(p=>[p[0],p[1],r1(p[2]+24)]))}}
 const ETA=opt[opt.length-1][2],w12=at(opt,12),w24=at(opt,24),w72=at(opt,72),d24=leg(LAT,LON,w12[0],w12[1])[0]+leg(w12[0],w12[1],w24[0],w24[1])[0],c24=pick?pick.c1:leg(LAT,LON,w24[0],w24[1])[1],c2=pick&&pick.c2!=pick.c1?pick.c2:null,p6=at(opt,6),p18=at(opt,18),Wn=wind(p6[0],p6[1],T0+6*36e5),[v24,h24]=solve(c24,Wn,p6[0],p6[1]),h2=c2?Math.round(solve(c2,wind(p18[0],p18[1],T0+18*36e5),p18[0],p18[1])[1]):null;
 const direct=sim(LAT,LON,[GATE,FIN],T0),south=sim(LAT,LON,[[19.5,-35],[18.2,-50],[17.5,-56.5],GATE,FIN].filter(w=>w[1]<LON-2),T0);
@@ -281,7 +289,7 @@ const syd=(()=>{const kom=v=>String(v).replace('.',','),f4=fleet.boats.filter(b=
  return P.join(' ')})();
 const mt=f=>{try{const m=fs.statSync(f).mtime.toISOString();return process.env.HENTET||m}catch(e){return null}};
 const out={got:{wx:mt('wx.json'),mod:mt('mod.json'),hr:mt('hr.json'),sea:mt('sea.json'),wx6:T6.length?mt('wx6.json'):null,cur:CD0?mt('cur.json'):null,ens:ENS?mt('ens.json'):null,wav:TW.length?mt('wav.json'):null},src:process.env.SRC||null,hentet:process.env.HENTET||null,gen:new Date().toISOString(),fix:{t:fleet.t,lat:LAT,lon:LON,sog:SOG,cog:COG,dtf:DTF},r:r2(Rw),
- advice:{syd,fine,seaAdj,t72,stab,conf,sens,imp,band,band2,cog2:c2,turn:new Date(T0+432e5).toISOString(),wp12:[r2(w12[0]),r2(w12[1])],cog:Math.round(c24),komp:KOMP(c24),wp24:[r2(w24[0]),r2(w24[1])],wp72:[r2(w72[0]),r2(w72[1])],run24:Math.round(d24),why,warn},
+ advice:{legs6,own:ownC,syd,fine,seaAdj,t72,stab,conf,sens,imp,band,band2,cog2:c2,turn:new Date(T0+432e5).toISOString(),wp12:[r2(w12[0]),r2(w12[1])],cog:Math.round(c24),komp:KOMP(c24),wp24:[r2(w24[0]),r2(w24[1])],wp72:[r2(w72[0]),r2(w72[1])],run24:Math.round(d24),why,warn},
  eta:{pace:paceH?r1(paceH):null,paceDate:paceH?new Date(T0+paceH*36e5).toISOString():null,vmg0:r2(vmg0),range,rsrc,opt:r1(ETA),direct:r1(direct.t),south:south.t<2400?r1(south.t):null,hold,date:new Date(T0+ETA*36e5).toISOString()},
  ver:{rows:(ver.sort((x,y)=>x[0]<y[0]?-1:1),ver.slice(-12)),sum:(()=>{const a=ver.filter(v=>v[6]!=null&&v[7]!=null);if(!a.length)return null;const m=i=>r2(a.reduce((s,v)=>s+Math.abs(v[i]-v[3]),0)/a.length);return{n:a.length,ny:m(6),gl:m(7)}})()},
  h6, route:opt,alts:{direct:direct.tr,south:south.tr},days,rank,north:Object.assign(north,{slope:SL}),
