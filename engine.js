@@ -203,6 +203,15 @@ days.forEach(x=>{x.xs=xsAt(T0+(x.n*24+12)*36e5,x.la,x.lo)});
 // vurdering af de naeste 72 timer i tekst, et afsnit pr. doegn regnet fra seneste position
 const t72=(()=>{const kom=v=>String(v).replace('.',','),UG=['søn','man','tirs','ons','tors','fre','lør'],lt=t=>{const d=new Date(t+36e5);return UG[d.getUTCDay()]+' '+d.getUTCDate()+'/'+(d.getUTCMonth()+1)+' kl. '+String(d.getUTCHours()).padStart(2,'0')},pos=p=>kom(Math.abs(p[0]).toFixed(1))+'° N '+kom(Math.abs(p[1]).toFixed(1))+'° V';
  const gust=(la,lo,t)=>{const a=w6At(la,lo,t);if(a&&a[2])return a[2];const b=hrAt(la,lo,t);return b&&b[2]?b[2]:null},B=[];
+ // kraefter: hvad giver fuld kraft, let roning (halv kraft) og ingen roning i hvert doegn, og hvor meget saetter vinden baaden til siden
+ const eff=d=>{const x=days[d],h0=d*24,h1=Math.min(ETA,h0+24),cg=d==0?Math.round(c24):x.cog,cr=cg*R;let F=0,L=0,LS=0,da=0,dx=0,wa=0,wx_=0,n=0,nl=0;
+  for(let h=h0+3;h<h1;h+=6){const p=at(opt,h),W=wind(p[0],p[1],T0+h*36e5),f=solve(cg,W,p[0],p[1],Rw)[0],C=cur(p[0],p[1]),D=[K*W[0]+C[0],K*W[1]+C[1]],a_=D[0]*Math.sin(cr)+D[1]*Math.cos(cr),x_=D[0]*Math.cos(cr)-D[1]*Math.sin(cr),sg=x_>=0?1:-1;
+   // let roning (halv kraft): den kurs taettest paa den anbefalede, som kan holdes, og fremdriften i den anbefalede kurs' retning
+   for(let X=0;X<=70;X+=5){wind(p[0],p[1],T0+h*36e5);const v=solve(cg+sg*X,W,p[0],p[1],Rw*0.5)[0];if(v>0.2){L+=v*Math.cos(X*R);LS+=X;nl++;break}}
+   F+=Math.max(0,f);da+=a_;dx+=x_;wa+=W[0]*Math.sin(cr)+W[1]*Math.cos(cr);wx_+=W[0]*Math.cos(cr)-W[1]*Math.sin(cr);n++}
+  if(!n||F<=0)return null;const k=x.run/(F/n*24),dsp=Math.hypot(da,dx)/n,side=Math.atan2(dx,da)/R,nn=Math.cos((cg+90)*R)*dx,light=nl==n?Math.round(L/n*24*k):null; // nn>0: sat mod nord
+  return{full:x.run,light,lset:nl==n?Math.round(LS/n):null,gain:light==null?null:Math.max(0,x.run-light),drift:Math.round(dsp*24),set:Math.round(Math.abs(side)),north:nn>0,ang:Math.round(Math.abs(Math.atan2(wx_,wa)/R)),wn:Math.cos((cg+90)*R)*wx_>0}},
+  EF=[0,1,2].map(d=>d<days.length?eff(d):null),HX=[0,1,2].map(d=>d<days.length&&!!(days[d].cross||days[d].xs<=0.88)),lastH=HX.lastIndexOf(true),endH=lastH>=0&&lastH<Math.min(3,days.length)-1?lt(T0+(lastH+1)*24*36e5):null;
  for(let d=0;d<3&&d<days.length;d++){const x=days[d],h0=d*24,h1=Math.min(ETA,h0+24),p1=at(opt,h1),m=at(opt,h0+12);let gm=0,smin=99,smax=0;const dirs=[];
   for(let h=h0;h<=h1;h+=3){const p=at(opt,h),W=wind(p[0],p[1],T0+h*36e5),sp=Math.hypot(W[0],W[1]),g=gust(p[0],p[1],T0+h*36e5);smin=Math.min(smin,sp);smax=Math.max(smax,sp);dirs.push(nrm(Math.atan2(-W[0],-W[1])/R));if(g)gm=Math.max(gm,g)}
   if(!gm&&x.gust)gm=x.gust;const W=wind(m[0],m[1],T0+(h0+12)*36e5),C=cur(m[0],m[1]),cv=Math.hypot(C[0],C[1]),cd=nrm(Math.atan2(C[0],C[1])/R);
@@ -220,6 +229,18 @@ const t72=(()=>{const kom=v=>String(v).replace('.',','),UG=['søn','man','tirs',
   o.L.push('Gode råd: '+rd_.join(' '));
   if(XX){pa.push('Drivankeret er et godt valg, når båden ikke kan styres. Kræfter brugt uden fremdrift kommer ikke igen, og udhvilede roere henter mere, når søen lægger sig.');pa.push('Tommelfingerregel: går farten over grund under ca. 1 kn, eller driver I mere end 20° nord for kursen trods fuld indsats, så hvil.');pa.push('En time for anker koster ca. '+kom(vh.toFixed(1))+' sømil i dette døgn. Skipper afgør det; I kan mærke søen, det kan appen ikke.')}
   else pa.push('Der er ikke brug for drivanker efter prognosen. En times fælles pause koster ca. '+kom(vh.toFixed(1))+' sømil; hold hellere båden i gang med to ved årerne og lad de andre sove ordentligt.');
+  {const e=EF[d];if(e){const ns=e.north?'nord':'syd',kr=[],easy=e.light!=null&&e.lset<=5,g2=endH&&EF[lastH+1]?EF[lastH+1].gain:null;
+   kr.push((e.ang<=30?'Vinden kommer agterind ('+e.ang+'° fra ret agter)':e.ang<=60?'Vinden kommer skråt agterfra ('+e.ang+'° fra ret agter)':e.ang<=120?'Vinden kommer fra siden':'Vinden er imod')+(e.set>=8?'. Vind og strøm sætter båden ca. '+e.set+'° mod '+ns+', når der ikke ros imod.':' og skubber jer den rigtige vej.'));
+   if(easy)kr.push('Let roning (halv kraft) kan holde kursen og giver ca. '+e.light+' sømil i døgnet mod ca. '+e.full+' ved fuld kraft.');
+   else if(e.light!=null)kr.push('Det kræver næsten fuld kraft at holde kursen. Let roning (halv kraft) kan holde ca. '+e.lset+'° '+ns+' for kursen og giver ca. '+e.light+' sømil mod mål i døgnet mod ca. '+e.full+' ved fuld kraft.');
+   else kr.push('Det kræver fuld kraft at holde kursen; med let roning bliver båden sat mod '+ns+'.');
+   kr.push('Helt uden roning driver båden ca. '+e.drift+' sømil'+(e.set>=8?' skråt mod '+ns:'')+'; for drivanker ligger den stort set stille.');
+   if(XX)kr.push('Spar på kræfterne i dette døgn: '+(easy?'ro let og lad vinden gøre arbejdet':'vælg let roning eller drivanker frem for at slås for kursen på graden. Det, I bliver sat mod '+ns+', skal hentes igen, mens drivankeret koster fremdrift, men holder positionen')+(endH?'. Gem de hårde tag til '+endH+', hvor søen bliver regelmæssig'+(g2?' og fuld kraft giver ca. '+g2+' sømil mere i døgnet end let roning':''):'')+'.');
+   else if(d>0&&HX[d-1])kr.push('Nu betaler kræfterne sig: søen er regelmæssig'+(e.gain?', og fuld kraft giver ca. '+e.gain+' sømil mere i døgnet end let roning':'')+'.');
+   else if(e.gain)kr.push('Fuld kraft giver ca. '+e.gain+' sømil mere i døgnet end let roning.');
+   kr.push('Tallene er skøn; hvor mange der kan ro, ved appen ikke.');
+   o.L.push('Kræfter: '+kr.join(' '));o.en={light:e.light,lset:e.lset,gain:e.gain,ang:e.ang,set:e.set,north:e.north,easy,end:endH};
+   if(XX&&easy)pa.unshift('Vinden skubber jer den rigtige vej nu, så prøv først at ro let med én eller to ved årerne; brug ankeret, når kursen ikke kan holdes.')}}
   o.L.push('Pause og drivanker: '+pa.join(' '));B.push(o)}
  if(!B.length)return null;const tot=B.reduce((a,b)=>a+b.run,0),e=at(opt,Math.min(ETA,72)),hard=B.reduce((p,b)=>((b.gust||0)+(b.cross?10:0))>((p.gust||0)+(p.cross?10:0))?b:p),lastX=B.map(b=>b.cross).lastIndexOf(true),S=[];
  S.push('De næste 72 timer: ca. '+tot+' sømil til '+pos(e)+', kurs '+[...new Set(B.map(b=>b.cog+'°'))].join(' → ')+' over grund.');
@@ -267,7 +288,7 @@ if(conf)why.push('ECMWF-ensemblet ('+(conf.n||51)+' kørsler) giver '+String(con
 {const xs=days.filter(x=>x.xs<1);if(xs.length)why.push('Krydssø bremser roningen: appen regner med '+xs.map(x=>dn(x)+' '+Math.round((1-x.xs)*100)+' %').join(', ')+' lavere rofart. Tallet er et skøn og rettes efter, hvad båden faktisk gør.')}
 if(CD0)why.push('Havstrømmen regnes nu som døgnmiddel i et net langs ruten, ikke fire øjebliksværdier.');
 // status og de naeste 72 timer i kort form til boksen oeverst
-if(t72){const kom=v=>String(v).replace('.',','),done=2558.1-DTF,ST=[],NX=[],B=t72.b,dnm=['I dag','I morgen','I overmorgen'];
+if(t72){const kom=v=>String(v).replace('.',','),done=2558.1-DTF,ST=[],NX=[],B=t72.b,dnm=['Næste 24 timer','24–48 timer','48–72 timer'];
  ST.push(Math.round(DTF)+' sømil til Antigua, '+Math.round(done)+' roet ('+Math.round(done/2558.1*100)+' %). Nr. '+rank.four+' af '+rank.fours+' firere'+(rank.ahead&&rank.ahead[1]<60?'; '+rank.ahead[0]+' ligger '+kom(Math.round(rank.ahead[1]))+' sømil foran.':'.'));
  let still=0;for(let i=ver.length-1;i>=0&&ver[i][3]<0.8;i--)still+=ver[i][1];const others=fleet.boats.filter(b=>b[0]!=ME&&b[3]<0.8).length;
  if(SOG<0.8)ST.push('Båden lå stille ved seneste position (kl. '+String(new Date(T0+36e5).getUTCHours()).padStart(2,'0')+'.00 dansk tid)'+(still>=3?' og havde gjort det i ca. '+Math.round(still)+' timer':'')+'. Det er det rigtige valg i en sø, der ikke kan styres i'+(others?'; '+others+' andre både gør det samme.':'.'));
@@ -275,8 +296,8 @@ if(t72){const kom=v=>String(v).replace('.',','),done=2558.1-DTF,ST=[],NX=[],B=t7
  if(my24!=null)ST.push('Seneste døgn: '+kom(my24)+' sømil tættere på mål.');
  ST.push('Kurs nu: '+Math.round(c24)+'° over grund på GPS\'en'+(band?', interval '+band[0]+'–'+band[1]+'°.':'.'));
  B.forEach((b,i)=>{const x=days[i],sea=(x.tot?'op til '+kom(x.tot.toFixed(1))+' m sø':(x.sw?kom(x.sw[0].toFixed(1))+' m dønning':''))+(x.tot&&x.ww&&x.sw&&x.ww[0]>=x.sw[0]&&(!x.s2||x.ww[0]>=x.s2[0])?', vindsø '+kom(x.ww[0].toFixed(1))+' m':''),w=KOMP(x.wd)+' '+x.ws+' kn'+(b.gust?', stød '+b.gust:'');
-  const txt=b.cross?(i==0?'Svær sø fra flere retninger':'Stadig krydssø')+' ('+sea+'), '+w+'. Ventet '+b.run+' sømil. '+(i==0||!B[i-1].cross?'Styringen er det hårde: korte vagter, og hvil hellere end at slide uden fremdrift.':'Samme opskrift som døgnet før.'):'Søen bliver regelmæssig ('+sea+'), '+w+'. Ventet '+b.run+' sømil. Her er der fart at hente.';
-  NX.push(dnm[i]+' ('+b.fra.replace(/ kl\. \d+$/,'')+'): '+txt)});
+  const txt=b.cross?(i==0?'Svær sø fra flere retninger':'Stadig krydssø')+' ('+sea+'), '+w+'. Ventet '+b.run+' sømil. '+(i==0||!B[i-1].cross?'Styringen er det hårde: korte vagter, og hvil hellere end at slide uden fremdrift.':'Samme opskrift som døgnet før.')+(b.en&&b.en.end?(b.en.easy?' Ro let og lad vinden skubbe':' Ro let eller hvil frem for at slås for kursen')+'; gem kræfterne til '+b.en.end+'.':''):'Søen bliver regelmæssig ('+sea+'), '+w+'. Ventet '+b.run+' sømil. '+(i>0&&B[i-1].cross?'Her giver kræfterne mest: nu er det tid til de lange, hårde stræk.':'Her er der fart at hente.');
+  NX.push(dnm[i]+' ('+b.fra+' – '+b.til+'): '+txt)});
  const hardN=B.filter(b=>b.cross).length,tot=B.reduce((a,b)=>a+b.run,0);
  t72.st=ST;t72.nx=NX;t72.bl=(hardN==0?'Tre døgn med brugbar sø. ':hardN==B.length?'Tre hårde døgn i træk. ':hardN+(hardN==1?' hårdt døgn':' hårde døgn')+', derefter bedre. ')+'I alt ca. '+tot+' sømil på 72 timer'+(hardN&&hardN<B.length?'; gem kræfterne til '+B[hardN].fra.replace(/ kl\. \d+$/,'').replace(/ \d+\/\d+$/,'dag')+', hvor de giver mest.':'.');delete t72.mot}
 // sydposition: oplysning, ikke et maal
