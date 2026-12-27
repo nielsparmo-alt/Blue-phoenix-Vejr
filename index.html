@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kursråd Blue Phoenix</title>
+<meta name="claude:search" content="Ruteråd til den danske båd Row for Police Veterans (Blue Phoenix) i World's Toughest Row over Atlanten. Siden viser anbefalet kurs, næste waypoint, vindprognose langs ruten, feltets placeringer og en nordvindsvagt for ankomsten til Antigua. Et søkort med rute, vindpile og både, opdateret hver anden time. Weather routing, ocean rowing, kursanbefaling.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: én smal kolonne som et instrumentpanel; rådet øverst, kortet lige under, detaljer nedenfor. */
+:root{--bg:#eef2f4;--card:#ffffff;--ink:#14212b;--mute:#5b6b78;--line:#d5dde3;--sea:#e3edf3;--route:#257de0;--boat:#f47230;--good:#0b7a2a;--warn:#a86400;--crit:#c22f30;--disp:"Barlow Semi Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e161c;--card:#17222b;--ink:#e8eef2;--mute:#93a3b0;--line:#2b3a46;--sea:#122029;--route:#338ced;--boat:#f08a4f;--good:#3fc463;--warn:#e0a030;--crit:#f07172}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e161c;--card:#17222b;--ink:#e8eef2;--mute:#93a3b0;--line:#2b3a46;--sea:#122029;--route:#338ced;--boat:#f08a4f;--good:#3fc463;--warn:#e0a030;--crit:#f07172}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}main>*,section>*{min-width:0}p,li,small{overflow-wrap:anywhere}section{grid-template-columns:minmax(0,1fr)}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance}h3{font-size:15px;font-weight:600}#rx,#near{font-size:12.5px}#rx td:first-child,#near td:first-child{white-space:normal}#rx tr.on td,#near tr.on td{font-weight:600;background:var(--sea)}h1{font-size:26px;font-weight:700}h2{font-size:17px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+p{margin:0}a{color:var(--route)}small,.mute{color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;white-space:nowrap;vertical-align:top;padding:5px 6px 5px 0;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500;font-size:12px}tr:last-child td{border-bottom:0}#alt td:first-child,#nx td:first-child{white-space:normal}#nx{font-size:13px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.ok{color:var(--good)}.wa{color:var(--warn)}.cr{color:var(--crit)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}button:focus-visible{outline:2px solid var(--route);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header style="display:grid;gap:4px">
+<h1>Kursråd til Blue Phoenix</h1>
+<p class="mute">Row for Police Veterans · World's Toughest Row Atlantic 2026 · <span id="age">henter data…</span></p>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="upd" type="button" style="font-weight:600;padding:8px 16px;background:var(--route);color:#fff;border-color:var(--route)">Opdater</button><small id="updn"></small></div>
+</header>
+
+<style>
+#rad{border-left:5px solid var(--route)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two b{display:block;font:700 40px/1.05 var(--disp)}.two div:last-child b{color:var(--mute)}#sens tr.on td{font-weight:600;background:var(--sea)}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.big b{font:700 54px/1 var(--disp)}.big span{font:600 24px var(--disp);color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.kv div{background:var(--sea);border-radius:8px;padding:8px 10px}.kv b{display:block;font:600 19px var(--disp)}.kv small{display:block}
+ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);font-weight:500}
+#dtab{font-size:12.5px}#dtab th,#dtab td{padding-right:1px}#dtab .pill{padding:1px 6px;font-size:11px}#dtab tbody tr:focus-visible{outline:2px solid var(--route)}
+</style>
+<section id="motb">
+<h2>Status</h2>
+<ul id="stl" style="margin:0 0 12px;padding-left:18px"></ul>
+<h2>De næste 72 timer</h2>
+<ul id="nxl" style="margin:0 0 8px;padding-left:18px"></ul>
+<p id="t72m" style="font-weight:600;margin:0"></p>
+</section>
+
+<section id="rad">
+<h2>Anbefalet kurs nu</h2>
+<div><small>Kurs over grund (GPS)</small><b id="cog" style="display:block;font:700 48px/1.05 var(--disp)">–</b><small id="civ"></small></div>
+<p id="gps" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600">Styr efter GPS-kursen, ikke efter kompasset eller stævnens retning. Vind, sø og strøm skubber båden sidelæns, så stævnen vil pege et andet sted hen end kursen. Drej, indtil GPS'en viser den anbefalede kurs over grund, og tjek den ved hvert vagtskifte.</p>
+<p id="komp" class="mute"></p>
+<p id="imp"></p>
+<p id="conf"></p>
+<p id="stab" class="mute"></p>
+<p id="syd"></p>
+<div style="overflow-x:auto"><table id="sens"><thead><tr><th>Kurs</th><th>12 t</th><th>24 t</th><th>Værste fald</th></tr></thead><tbody></tbody></table></div>
+<small>Tabellen viser, hvor mange timer senere båden når Antigua, hvis den holder kursen i 12 eller 24 timer og derefter retter ind på den bedste rute. Værste fald er tabet efter 12 timer, hvis vinden skubber båden hårdere, end modellen regner med eller svagere, end modellen regner med (5 til 9 % af vindfarten, normalt 6,5 %). Appen anbefaler kursen med det laveste værste fald. Styr efter GPS'ens kurs over grund.</small>
+<p id="wp" class="mute"></p>
+<ul id="warn"></ul>
+<div class="kv">
+<div><small>Til mål</small><b id="dtf">–</b></div>
+<div><small>Fart / kurs seneste 4 t</small><b id="sog">–</b></div>
+<div><small>Ankomst, mest sandsynligt</small><b id="eta">–</b><small id="etan"></small></div>
+<div><small>Placering, firere</small><b id="rk">–</b></div>
+</div>
+<ul id="why"></ul>
+</section>
+
+<section>
+<h2>72 timer i detaljer</h2>
+<p id="t72s"></p>
+<div id="t72"></div>
+</section>
+
+<style>
+svg{display:block;width:100%;height:auto;background:var(--sea);border-radius:8px}
+svg text{font:10px var(--body);fill:var(--mute)}svg .lb{fill:var(--ink);font-weight:600}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.days button{flex:none}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}.leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+</style>
+<section>
+<h2>Kort: de næste dage</h2>
+<div class="days" id="days" role="group" aria-label="Vælg dag for vindpile"></div>
+<svg id="zoom" viewBox="0 0 360 250" role="img" aria-label="Nærkort med anbefalet rute, vindpile og de andre både"></svg>
+<p id="tip" class="mute">Tryk på en båd for navn og fart. Pilespidsen viser, hvor vinden blæser hen; tallet er middelvind i knob. Peger pilen samme vej som ruten, er det medvind.</p>
+<div class="leg"><span><i style="border-color:var(--route)"></i>Anbefalet rute, mærke pr. døgn</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Direkte linje</span><span><i style="border-color:var(--boat);width:9px;border-top-width:9px;border-radius:9px"></i>Blue Phoenix</span><span><i style="border-color:var(--ink);width:7px;border-top-width:7px;border-radius:7px"></i>Firere</span><span><i style="border-color:var(--mute);width:7px;border-top-width:7px;border-radius:7px;opacity:.6"></i>Øvrige</span></div>
+<h2 style="margin-top:6px">Hele ruten</h2>
+<svg id="over" viewBox="0 0 360 140" role="img" aria-label="Oversigtskort fra La Gomera til Antigua"></svg>
+</section>
+
+<section>
+<h2>Næste nye data</h2>
+<table id="nx"><thead><tr><th>Kilde</th><th>Næste udgivelse</th><th>Med i beregning</th></tr></thead><tbody></tbody></table>
+<small>Dansk tid. Trackeren sender hver 4. time, og appen regner 12 minutter efter. Vejrmodellerne regnes kl. 00, 06, 12 og 18 UTC; tiderne her er, hvornår de plejer at være klar hos Open-Meteo (målt 25/12: ECMWF ca. 7 timer, GFS og ICON ca. 5½ time efter start). Forsinkelser forekommer.</small>
+</section>
+
+<section>
+<h2>Næste 48 timer</h2>
+<table id="h6"><thead><tr><th>Fra (dansk tid)</th><th>Vind / stød</th><th>Kurs o.g. (GPS)</th></tr></thead><tbody></tbody></table>
+<small>Vind i 6-timers blokke ved bådens forventede position. Kurs o.g. er anbefalet kurs over grund i blokken, aflæst på GPS'en.</small>
+</section>
+
+<section>
+<h2>Døgn for døgn på ruten</h2>
+<div style="overflow-x:auto"><table id="dtab"><thead><tr><th>Døgn</th><th>Vind / stød</th><th>Dønning</th><th>Modeller</th><th>Dist.</th></tr></thead><tbody></tbody></table></div>
+<small>Vind i knob (middel / kraftigste stød). Dønning: højde og retning den kommer fra; kryds betyder krydssø mod vindsøen. Dist. er sømil pr. døgn. Modeller: om ECMWF, GFS og ICON er enige om vinden; tryk på en række for tallene. Efter dag 9 bruger ruten normal passatvind for årstiden.</small>
+<p id="mtip" class="mute"></p>
+</section>
+
+<section>
+<h2>Rutevalg sammenlignet</h2>
+<table id="alt"><tbody></tbody></table>
+<small id="altn"></small>
+</section>
+
+<section id="nord">
+<h2>Nordvindsvagt før Antigua</h2>
+<p id="ntxt"></p>
+<table id="ntab"><thead><tr><th>Ved længde</th><th>Bliv nord for</th><th>og syd for</th></tr></thead><tbody></tbody></table>
+<p id="swell" class="mute"></p>
+<small>Målet ligger på Antiguas sydkyst. En robåd kan ikke ro sig nordpå igen mod nordlig vind og dønning, så højden skal være i banken, før I er fremme. Kom ind østfra langs 17°03' N.</small>
+</section>
+
+<section>
+<h2>Andre bådes kurs lige nu</h2>
+<p class="mute" id="oth0"></p>
+<h3>RX-bådene</h3>
+<div style="overflow-x:auto"><table id="rx"><thead><tr><th>Båd</th><th>Type</th><th>Kurs</th><th>kn</th><th>Fra jer, sm</th><th>Til mål</th></tr></thead><tbody></tbody></table></div>
+<h3>De nærmeste både</h3>
+<div style="overflow-x:auto"><table id="near"><thead><tr><th>Båd</th><th>Type</th><th>Kurs</th><th>kn</th><th>Fra jer, sm</th><th>Til mål</th></tr></thead><tbody></tbody></table></div>
+<small>Kurs og fart er trackerens gennemsnit over de seneste 4 timer. Fra jer er afstand i sømil og retning set fra Blue Phoenix. Til mål er forskellen til jer: minus betyder tættere på Antigua.</small>
+</section>
+
+<section>
+<h2>Sø og felt</h2>
+<p id="sea"></p>
+<p id="fl"></p>
+</section>
+
+<section>
+<h2>Erfaringer fra tidligere år</h2>
+<ul>
+<li>I 2024-løbet lå de nordligste både for paraanker i modvind, mens de sydlige havde bedre vind. Først omkring 6. januar vendte vejret. <a href="https://explorersweb.com/ocean-rowing-roundup-for-december-3/">Explorersweb</a>, <a href="https://www.boatingnz.co.nz/2025/01/solos-battle-the-atlantic-ocean-in-the-worlds-toughest-row/">Boating NZ</a></li>
+<li>Flere hold er i slutfasen blevet presset syd for Antiguas bredde af vind og dønning og har måttet bremse op for ikke at drive forbi. <a href="https://medium.com/team-roaring40s-ocean-rowing/i-rowed-the-atlantic-and-discovered-im-a-fretter-b912a5403f57">Roaring 40s</a></li>
+<li>Kraftig vind mod syd den sidste uge er set flere gange, senest i januar 2025. <a href="https://lymediseaseuk.com/team-seasoar-approach-antigua/">Team Seasoar</a></li>
+<li>For meget nord er også en fejl: så bliver indsejlingen skæv, og Barbuda og revene nord for Antigua ligger i vejen. <a href="https://www.bmt-hqs.com/about-us/community/nuts-over-the-atlantic-update-jan-2017">Nuts over the Atlantic</a></li>
+<li>En lang omvej mod syd betaler sig kun, når prognosen viser klart mere vind dér. Derfor regner appen omvejen ud hver gang i stedet for at følge en fast regel.</li>
+</ul>
+</section>
+
+<section>
+<h2>Efterprøvning: ramte appen rigtigt?</h2>
+<p class="mute" id="vern"></p>
+<div style="overflow-x:auto"><table id="ver"><thead><tr><th>Til kl.</th><th>Rådet</th><th>Båden gik</th><th>Model nu</th><th>Model før</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section>
+<h2>Sådan regner appen</h2>
+<p class="mute">Positioner kommer fra løbets YB-tracker, som sender hver 4. time. Vind, dønning og strøm kommer fra Open-Meteo. De første 7 døgn bruges vind i 6-timers skridt i et net med 1 grad mellem punkterne, derefter døgnmidler. Det første døgn deles i to ben på 12 timer, så et drej kan tidsfæstes. Ruten regnes derefter på den bedste samlede prognose, og tre modeller (ECMWF, GFS, ICON) sammenlignes ved tre punkter på ruten. Strømmen regnes som døgnmiddel i et net med en halv grad mellem punkterne langs ruten og lægges til bådens fart over grund. ECMWF-ensemblets 51 kørsler bruges til ankomstvinduet og til at vise, hvor sikker kursen er. Vindstød bruges kun til advarsler. I krydssø sættes rofarten op til 35 % ned, fordi båden er svær at styre. Appen ser på tre bølgesystemer (vindsø og to dønninger) hver 6. time: jo højere de er, og jo mere de krydser hinanden, jo større fradrag. Tallet er et skøn. Modellen antager en rofart på <span id="rw">2,0</span> kn gennem vandet (justeres efter bådens egen fart), lægger 6,5 % af vindens fart til i vindens retning og regner med dårligere fremdrift på tværs af og imod vinden. Ruten er den hurtigste gennem prognosen, med et gulv mod syd de sidste 300 sømil. Det er et beslutningsgrundlag, ikke en ordre: skipper kender søen, mandskabet og båden bedst.</p>
+</section>
+</main>
+
+<script>
+const NAMES={1:"Renate Solo",2:"Firefly",3:"Out of the Ordinary",4:"C'OAR'nish Maid",5:"The Jolly Roger",6:"Talia",7:"gROW",8:"The Exploring Duo",9:"Beyond the Blue",10:"The Entrepreneur Ship",11:"Claverdon Lions",12:"One Row Live It",13:"The Daisy Voyage",14:"Just Row With It",15:"Coastal Commanders",16:"Trasna na dTonnta",17:"Saltire Tides",18:"Wrekin OARsome",19:"Grannies on Waves",20:"Oxford Data Plan",21:"Atlantic Rowmance",22:"Blue Star Rowing",23:"Team Spirit",24:"Oardinary Crew",25:"Norwegian Team India",26:"Row for Police Veterans",27:"HMS Oardacious",28:"Atlantic Waterbirds",29:"You Row Girl",30:"Atlantx",31:"The Seabirds",32:"Blades of Oary",33:"The Racing Mos",34:"Rogue Wave",35:"Row4Tomorrow",36:"Atlantic Aardvarks",37:"Gurkha Salty Sappers",38:"Remiges V",39:"Force Atlantic",40:"United4Hope"};
+const TYPE={1:'R25',2:'RX25',3:'R25',4:'R25',5:'D12',6:'D12',7:'D12',8:'D12',9:'R25',10:'R25',11:'R25',12:'R25',13:'R25',14:'R45',15:'R45',16:'R45',17:'R45',18:'R45',19:'D34',20:'D34',21:'D34',22:'RX45',23:'RX45',24:'RX45',25:'RX45',26:'RX45',27:'RX45',28:'R45',29:'R45',30:'R45',31:'R45',32:'R45',33:'R45',34:'R45',35:'R45',36:'R45',37:'R45',38:'R45',39:'R45',40:'DOR34'};
+const FOURS=[40,20,38,37,36,35,34,33,32,31,30,29,28,27,26,25,24,21],$=i=>document.getElementById(i),R=Math.PI/180;
+const dk=(x,n=1)=>Number(x).toFixed(n).replace('.',','),KOMP=d=>['N','NNØ','NØ','ØNØ','Ø','ØSØ','SØ','SSØ','S','SSV','SV','VSV','V','VNV','NV','NNV'][Math.round((((d%360)+360)%360)/22.5)%16];
+const dm=(la,lo)=>{const f=(v,w)=>{v=Math.abs(v);let g=Math.floor(v),m=Math.round((v-g)*60);if(m==60){g++;m=0}return String(g).padStart(w,'0')+'°'+String(m).padStart(2,'0')+"'"};return f(la,2)+' N  '+f(lo,3)+' V'};
+const dag=iso=>{const d=new Date(iso);return d.getUTCDate()+'. '+['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'][d.getUTCMonth()]};
+const el=(t,a,txt)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+const li=(id,arr)=>{$(id).replaceChildren(...arr.map(t=>{const l=document.createElement('li');l.textContent=t;return l}))};
+const row=(tb,cells)=>{const tr=document.createElement('tr');cells.forEach(c=>{const td=document.createElement('td');if(c instanceof Node)td.append(c);else td.textContent=c;tr.append(td)});tb.append(tr)};
+const pill=(t,c)=>{const s=document.createElement('span');s.className='pill '+c;s.textContent=t;return s};
+const dur=h=>Math.floor(h/24)+' d '+Math.round(h%24)+' t';
+let D,day=0;
+
+function draw(){
+ const a=D.advice,f=D.fix,hrs=(Date.now()-Date.parse(f.t))/36e5;
+ $('age').textContent='position '+dag(f.t)+' kl. '+f.t.slice(11,16)+' UTC ('+(hrs<1?'under 1 time':Math.round(hrs)+' t')+' siden)';
+ if(hrs>9)$('age').append(' ',pill('Forældet data','cr'));
+ const lt=iso=>new Date(iso).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'}).replace(':','.');
+ $('cog').textContent=a.cog+'°'+(a.cog2?' → '+a.cog2+'°':'');$('civ').textContent=a.band?'interval '+a.band[0]+'–'+a.band[1]+'°':'';$('komp').textContent=a.cog2?'Drej kl. '+lt(a.turn)+' dansk tid.':'Retning '+a.komp+'. Intet drej anbefalet de næste 24 timer.';
+ {const t=a.t72,box=$('t72');box.replaceChildren();$('t72s').textContent=t?t.sum:'Vurderingen kommer med næste beregning.';$('t72m').textContent=t&&t.bl?t.bl:'';$('motb').hidden=!(t&&t.st);for(const[id,a]of[['stl',t&&t.st],['nxl',t&&t.nx]]){const u=$(id);u.replaceChildren();(a||[]).forEach(l=>{const li=document.createElement('li');li.style.margin='3px 0';const k=l.indexOf('):');if(id=='nxl'&&k>0){const b=document.createElement('b');b.textContent=l.slice(0,k+2);li.append(b,l.slice(k+2))}else li.textContent=l;u.append(li)})}if(t)t.b.forEach(b=>{const h3=document.createElement('h3');h3.textContent=b.fra+' – '+b.til+' (dansk tid)';h3.style.cssText='margin:14px 0 4px;font-size:15px';box.append(h3);b.L.forEach(l=>{const p=document.createElement('p');p.style.margin='2px 0';const k=l.indexOf(':'),st=document.createElement('b');st.textContent=l.slice(0,k+1);p.append(st,l.slice(k+1));box.append(p)})})}
+ {const s=a.stab;$('stab').textContent=!s||s.same?'':s.keep?'Appen beholder forrige kurs '+s.prev+'°. '+s.best+'° ville give '+dk(s.gain)+' t, men usikkerheden er '+dk(s.unc)+' t.':'Appen har skiftet fra '+s.prev+'° til '+s.best+'°: gevinsten '+dk(s.gain)+' t er større end usikkerheden '+dk(s.unc)+' t.'}
+ {const v=D.ver,vb=$('ver').tBodies[0];vb.replaceChildren();((v&&v.rows)||[]).slice().reverse().forEach(x=>row(vb,[dag(x[0])+' '+lt0(x[0]),(x[4]==null?'–':x[4]+'°')+(x[5]==null?'':' · '+dk(x[5])+' kn'),x[3]<0.8?'lå stille':x[2]+'° · '+dk(x[3])+' kn',x[6]==null?'–':dk(x[6])+' kn',x[7]==null?'–':dk(x[7])+' kn']));$('ver').hidden=!(v&&v.rows&&v.rows.length);$('vern').textContent=!(v&&v.rows&&v.rows.length)?'Kommer med næste position: appen sammenligner da rådets kurs og fart med det, båden faktisk gjorde.':'Rådet: kurs og forventet fart ved forrige råd. Model nu/før: den fart, modellen giver for den kurs båden faktisk gik, med og uden de nye vind- og strømdata.'+(v.sum?' Middelafvigelse over '+v.sum.n+' stræk: '+dk(v.sum.ny,2)+' kn nu mod '+dk(v.sum.gl,2)+' kn før.':'')}
+ if(a.conf){const c=a.conf;$('conf').replaceChildren('Hvor sikker er kursen? ',pill(c.lab,c.lab=='høj'?'ok':c.lab=='middel'?'wa':'cr'),' ECMWF-ensemblet ('+(c.n||51)+' kørsler) giver '+dk(c.p[0],1)+'–'+dk(c.p[2],1)+' kn ved båden, retning ±'+c.spread+'°. '+(c.loss<=1?'Samme kurs er bedst i både svag og stærk vind.':'I det værste yderscenarie koster kursen '+dk(c.loss,1)+' t'+(c.alt&&c.alt.length?'; da er '+c.alt.join('° eller ')+'° bedre.':'.')))}else $('conf').textContent='';
+ if(a.imp){$('imp').replaceChildren('Hvor vigtig er kursen? ',pill(a.imp.lab,a.imp.lab=='lav'?'ok':a.imp.lab=='middel'?'wa':'cr'),' '+(a.imp.lab=='lav'?'Kursen betyder lidt lige nu. Ro den kurs, der giver bedst fart og en rolig båd.':a.imp.lab=='middel'?'Hold kursen inden for ca. 10°.':'Kursen er vigtig nu. Hold den så præcist som muligt.')+' 12–24° ved siden af koster ca. '+dk(a.imp.h12)+' t efter 12 timer og '+dk(a.imp.h24)+' t efter et døgn.')}
+ const sb=$('sens').tBodies[0];sb.replaceChildren();const ct=v=>v==null?'–':v<0.5?'0 t':'+'+dk(v)+' t';(a.sens||[]).forEach(x=>{const nr=(a.sens||[]).reduce((p,y)=>Math.abs(y[0]-a.cog)<Math.abs(p[0]-a.cog)?y:p)[0]==x[0];row(sb,[x[0]+'°'+(x[0]==a.cog?' (anbefalet)':nr?' (nærmest)':''),ct(x[1]),ct(x[2]),x.length>3?ct(x[3]):'–']);if(nr)sb.lastChild.className='on'});$('sens').hidden=!(a.sens&&a.sens.length);if(a.sens&&a.sens.length){const mn=a.sens.reduce((p,x)=>x[1]<p[1]?x:p);if(mn[0]!=a.cog){const n=document.createElement('p');n.className='mute';n.id='snote';n.textContent='';const o=$('snote');if(o)o.remove();$('sens').parentElement.after(n)}}
+ $('wp').textContent='Sigt på '+(a.wp12?dm(a.wp12[0],a.wp12[1])+' om 12 timer og ':'')+dm(a.wp24[0],a.wp24[1])+' om 24 timer (ca. '+a.run24+' sømil). Om 72 timer: '+dm(a.wp72[0],a.wp72[1])+'.';
+ if(a.seaAdj)$('komp').textContent+=' Kursen er trukket '+Math.abs(a.seaAdj.to-a.seaAdj.from)+'° mod den roligste kurs i krydssøen (koster ca. '+dk(a.seaAdj.cost)+' t).';if(a.band&&a.cog2)$('komp').textContent+=' Efter drejet '+a.band2[0]+'–'+a.band2[1]+'°.';$('syd').textContent=a.syd?'Sydposition: '+a.syd:'';li('warn',a.warn);li('why',a.why);
+ $('dtf').textContent=Math.round(f.dtf)+' sømil';$('sog').textContent=dk(f.sog)+' kn / '+f.cog+'°';
+ $('eta').textContent=D.eta.paceDate?'ca. '+dag(D.eta.paceDate):dag(D.eta.date);$('etan').textContent=D.eta.paceDate?'efter tempoet siden start. Modellen siger '+dag(D.eta.date)+', men har hidtil været for hurtig.':'';$('rk').textContent='nr. '+D.rank.four+' af '+D.rank.fours;$('rw').textContent=dk(D.r,2);
+ const tb=$('dtab').tBodies[0];tb.replaceChildren();
+ D.days.forEach(x=>{const sw=document.createElement('span');if(x.sw){sw.append(dk(x.sw[0])+' m '+KOMP(x.sw[1])+' ');if(x.cross)sw.append(pill('kryds','cr'))}else sw.append('–');
+  const m=x.m?pill(x.m.lab,x.m.lab=='enige'?'ok':x.m.lab=='delvist'?'wa':'cr'):'–';row(tb,[x.k.slice(8)+'/'+x.k.slice(5,7),KOMP(x.wd)+' '+x.ws+(x.gust?' / '+Math.round(x.gust):''),sw,m,x.run]);
+  const tr=tb.lastChild;tr.tabIndex=0;tr.style.cursor='pointer';const sh=()=>{$('mtip').textContent=x.k.slice(8)+'/'+x.k.slice(5,7)+': kurs '+x.cog+'°, '+x.run+' sømil. '+(x.m?'ECMWF '+dk(x.m.s[0])+' kn, GFS '+dk(x.m.s[1])+' kn, ICON '+(x.m.s[2]==null?'ingen data':dk(x.m.s[2])+' kn')+'. Retningen afviger højst '+x.m.ds+'°. ':'')+(x.sw?'Dønning '+dk(x.sw[0])+' m fra '+KOMP(x.sw[1])+', periode '+dk(x.sw[2])+' s, rammer '+x.sw[3]+'; vindsø '+dk(x.ww[0])+' m fra '+KOMP(x.ww[1])+'.':'')};tr.onclick=sh;tr.onfocus=sh});
+ const hb=$('h6').tBodies[0];hb.replaceChildren();(D.h6||[]).forEach(x=>{const d=new Date(x.t+':00Z');row(hb,[d.toLocaleDateString('da-DK',{day:'numeric',month:'numeric',timeZone:'Europe/Copenhagen'})+' kl. '+lt(d),KOMP(x.wd)+' '+dk(x.ws,0)+' / '+x.g+' kn',x.cog+'°'])});
+ const al=$('alt').tBodies[0];al.replaceChildren();const e=D.eta;
+ row(al,['Anbefalet rute',dur(e.opt),pill('hurtigst','ok')]);
+ row(al,['Direkte linje mod Antigua',dur(e.direct),'+'+Math.max(0,Math.round(e.direct-e.opt))+' t']);
+ if(e.south)row(al,['Klassisk sydlig rute (19,5° N ved 35° V)',dur(e.south),'+'+Math.max(0,Math.round(e.south-e.opt))+' t']);
+ if(e.hold!=null)row(al,['Hold nuværende kurs '+f.cog+'° i 24 t, derefter anbefalet',dur(e.opt+e.hold),'+'+Math.max(0,Math.round(e.hold))+' t']);
+ $('altn').textContent=(e.paceDate?'Ankomstspændet øverst går fra modellens tid til tempoet siden start ('+dk(e.vmg0,2)+' kn mod mål). ':'')+(e.range?(e.rsrc=='ens'?'Samme rute med ensemblets svage (p10) og stærke (p90) vind: ':'Samme rute med GFS- eller ICON-vind: ')+Math.round(e.range[0]-e.opt)+' til +'+Math.round(e.range[1]-e.opt)+' timer. ':'')+'Efter prognosens 8 til 9 dage er alt klimatologi, så ankomstdatoen kan sagtens flytte sig et par døgn. Forskelle under 3 til 4 timer mellem ruter er støj.';
+ const n=D.north;$('ntxt').replaceChildren(pill(n.alert?'Nordvind i prognosen':'Ingen varsel','pill '+(n.alert?'cr':'ok')),' '+n.txt);
+ const nt=$('ntab').tBodies[0];nt.replaceChildren();[-57,-58.5,-60,-61].forEach(L=>{const x=L+61.5;row(nt,[dk(-L)+'° V',dm(17+n.slope*x,L).split('  ')[0],dm(17.15+0.35*x,L).split('  ')[0]])});
+ const s=D.sea;
+ if(s){$('sea').textContent='Ved båden: bølger '+dk(s.wh)+' m fra '+KOMP(s.wdir)+', periode '+dk(s.wp)+' s. Strøm '+dk(s.cv)+' kn mod '+KOMP(s.cd)+'.'+(s.cur&&s.cur.length>1?' Strøm foran på ruten: '+s.cur.slice(1).map(p=>dk(-p[1],0)+'° V '+dk(p[2]/1.852)+' kn mod '+KOMP(p[3])).join(' · ')+'.':'');
+  if(s.ant){const nd=s.ant.dir.map((d,i)=>[d,i]).filter(([d])=>d<35||d>325);$('swell').textContent='Sø ved Antigua nu: op til '+dk(Math.max(...s.ant.h))+' m, retning '+s.ant.dir.map(KOMP).join(', ')+' de næste '+s.ant.dir.length+' dage.'+(nd.length?' Nordlig sø '+nd.length+' af dagene: det sætter mod syd.':'')}}
+ const r=D.rank;$('fl').textContent='Nr. '+r.all+' af '+r.n+' samlet.'+(r.ahead?' Foran: '+r.ahead[0]+' '+dk(r.ahead[1])+' sm ('+dk(r.ahead[2])+' kn).':'')+(r.behind?' Bagved: '+r.behind[0]+' '+dk(r.behind[1])+' sm ('+dk(r.behind[2])+' kn).':'')+(r.d24!=null?' Seneste døgn '+dk(r.d24)+' sm mod mål, nr. '+r.r24+' blandt firerne; bedste firer '+dk(r.f24.filter(x=>FOURS.includes(x[0]))[0][1])+' sm. Samme bådtype (RX45): '+r.f24.filter(x=>[27,25,24].includes(x[0])).map(x=>NAMES[x[0]]+' '+dk(x[1])).join(', ')+'.':'')+(r.sNear?' Firere på jeres bredde ror '+dk(r.sNear,2)+' kn, firere længere mod syd '+dk(r.sSouth,2)+' kn.':'');
+ {const me=D.fleet.find(b=>b[0]==26),rel=b=>{const n=(b[1]-me[1])*60,e=(b[2]-me[2])*60*Math.cos(me[1]*R);return[Math.hypot(n,e),(Math.atan2(e,n)/R+360)%360]},
+  fill=(id,list)=>{const tb=$(id).tBodies[0];tb.replaceChildren();list.forEach(b=>{const r=rel(b);row(tb,[b[0]==26?'Blue Phoenix':NAMES[b[0]],TYPE[b[0]]||'',b[4]+'°',dk(b[3]),b[0]==26?'–':Math.round(r[0])+' '+KOMP(r[1]),b[0]==26?Math.round(b[5]):(b[5]-me[5]>0?'+':'')+Math.round(b[5]-me[5])]);if(b[0]==26)tb.lastChild.className='on'})};
+  const rx=D.fleet.filter(b=>/^RX/.test(TYPE[b[0]]||'')).sort((a,b)=>a[5]-b[5]),nr=D.fleet.filter(b=>b[0]!=26).sort((a,b)=>rel(a)[0]-rel(b)[0]).slice(0,6);fill('rx',rx);fill('near',[me].concat(nr));
+  const avg=l=>{let x=0,y=0;l.forEach(b=>{x+=Math.sin(b[4]*R);y+=Math.cos(b[4]*R)});return Math.round((Math.atan2(x,y)/R+360)%360)};
+  $('oth0').textContent='Blue Phoenix går '+me[4]+'°. De andre RX-både går i snit '+avg(rx.filter(b=>b[0]!=26))+'°, de seks nærmeste både '+avg(nr)+'°, og appen anbefaler '+D.advice.cog+'°.'}
+ const dd=$('days');dd.replaceChildren();D.wx.t.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.slice(8)+'/'+t.slice(5,7);b.setAttribute('aria-pressed',i==day);b.onclick=()=>{day=i;draw()};dd.append(b)});
+ maps();
+}
+function maps(){
+ const f=D.fix,z=$('zoom'),o=$('over');z.replaceChildren();o.replaceChildren();
+ // nærkort
+ const lo0=f.lon-10.3,lo1=f.lon+2.2,sx=360/(lo1-lo0),sy=sx/Math.cos(f.lat*R),la1=f.lat+3.3,X=l=>(l-lo0)*sx,Y=l=>(la1-l)*sy;
+ for(let l=Math.ceil(lo0/2)*2;l<lo1;l+=2){z.append(el('line',{x1:X(l),x2:X(l),y1:0,y2:250,stroke:'var(--line)'}),el('text',{x:X(l)+2,y:247},-l+'°V'))}
+ for(let l=Math.ceil(la1-250/sy);l<la1;l+=2){z.append(el('line',{x1:0,x2:360,y1:Y(l),y2:Y(l),stroke:'var(--line)'}),el('text',{x:2,y:Y(l)-2},l+'°N'))}
+ D.wx.p.forEach(p=>{const s=p[2][day],d=p[3][day];if(s==null)return;const x=X(p[1]),y=Y(p[0]);if(x<8||x>352||y<10||y>240)return;const L=6+s*0.55,a=(d+180)*R,dx=Math.sin(a)*L,dy=-Math.cos(a)*L,g=el('g',{opacity:.75});
+  g.append(el('line',{x1:x-dx,y1:y-dy,x2:x+dx,y2:y+dy,stroke:'var(--mute)','stroke-width':1.5}),el('polygon',{points:'0,-5 4,4 -4,4',transform:'translate('+(x+dx).toFixed(1)+','+(y+dy).toFixed(1)+') rotate('+((d+180)%360)+')',fill:'var(--mute)'}),el('text',{x:x+7,y:y-7},Math.round(s)));z.append(g)});
+ const line=(pts,at)=>el('polyline',Object.assign({points:pts.map(p=>X(p[1]).toFixed(1)+','+Y(p[0]).toFixed(1)).join(' '),fill:'none'},at));
+ z.append(line(D.alts.direct,{stroke:'var(--mute)','stroke-width':1.5,'stroke-dasharray':'5 4'}));
+ if(D.track.length>1)z.append(line(D.track,{stroke:'var(--boat)','stroke-width':2,opacity:.6}));
+ z.append(line(D.route,{stroke:'var(--route)','stroke-width':2.5}));
+ D.days.slice(1).forEach(x=>{z.append(el('circle',{cx:X(x.lo),cy:Y(x.la),r:3.5,fill:'var(--card)',stroke:'var(--route)','stroke-width':2}),el('text',{x:X(x.lo)-8,y:Y(x.la)+15,class:'lb'},x.d.slice(3)+'/'+x.d.slice(0,2)))});
+ D.fleet.forEach(b=>{if(b[0]==26)return;const four=FOURS.includes(b[0]),c=el('circle',{cx:X(b[2]),cy:Y(b[1]),r:four?3.5:3,fill:four?'var(--ink)':'var(--mute)',opacity:four?.85:.5,stroke:'var(--sea)','stroke-width':1}),h=el('circle',{cx:X(b[2]),cy:Y(b[1]),r:11,fill:'transparent',tabindex:0,style:'cursor:pointer'});
+  const show=()=>{$('tip').textContent=NAMES[b[0]]+(four?' (firer)':'')+': '+dk(b[3])+' kn, kurs '+b[4]+'°, '+Math.round(b[5])+' sm til mål, '+dk(b[1])+'° N.'};h.onclick=show;h.onfocus=show;z.append(c,h)});
+ z.append(el('circle',{cx:X(f.lon),cy:Y(f.lat),r:6.5,fill:'var(--boat)',stroke:'var(--card)','stroke-width':2}),el('text',{x:X(f.lon)-4,y:Y(f.lat)-11,class:'lb','text-anchor':'end'},'Blue Phoenix'));
+ // oversigt
+ const ox=l=>(l+64)*360/49,oy=l=>(29.5-l)*7.8,ol=(pts,at)=>el('polyline',Object.assign({points:pts.map(p=>ox(p[1]).toFixed(1)+','+oy(p[0]).toFixed(1)).join(' '),fill:'none'},at));
+ o.append(el('polygon',{points:[[29.5,-15],[29.5,-10],[27.9,-12.9],[26,-14.5],[23.9,-16],[21,-17],[18,-16.1],[15,-17.4],[12,-16.8],[11.5,-15]].map(p=>ox(p[1])+','+oy(p[0])).join(' '),fill:'var(--line)'}));
+ [[28.1,-17.1,'La Gomera'],[16,-24,'Kap Verde'],[17.07,-61.8,'Antigua']].forEach(p=>{o.append(el('circle',{cx:ox(p[1]),cy:oy(p[0]),r:2.5,fill:'var(--mute)'}),el('text',{x:ox(p[1])+(p[1]<-60?4:-6),y:oy(p[0])+(p[1]<-60?13:p[0]>27?11:-6),'text-anchor':p[1]<-60?'start':'end'},p[2]))});
+ for(let l=-60;l<=-20;l+=10)o.append(el('text',{x:ox(l),y:137,'text-anchor':'middle'},-l+'°V'));
+ [15,20,25].forEach(l=>o.append(el('line',{x1:0,x2:360,y1:oy(l),y2:oy(l),stroke:'var(--line)'}),el('text',{x:3,y:oy(l)-2},l+'°N')));
+ o.append(ol([[27.5,-18],[17,-61.74]],{stroke:'var(--mute)','stroke-width':1,'stroke-dasharray':'2 3'}));
+ D.fleet.forEach(b=>{if(b[0]!=26)o.append(el('circle',{cx:ox(b[2]),cy:oy(b[1]),r:1.6,fill:'var(--mute)',opacity:.7}))});
+ o.append(ol(D.route,{stroke:'var(--route)','stroke-width':2}),el('circle',{cx:ox(f.lon),cy:oy(f.lat),r:4.5,fill:'var(--boat)',stroke:'var(--card)','stroke-width':1.5}));
+}
+function nextData(){const H=36e5,now=Date.now(),fmt=t=>{const d=new Date(t),same=d.toLocaleDateString('da-DK',{timeZone:'Europe/Copenhagen'})==new Date(now).toLocaleDateString('da-DK',{timeZone:'Europe/Copenhagen'});return(same?'i dag ':d.toLocaleDateString('da-DK',{day:'numeric',month:'numeric',timeZone:'Europe/Copenhagen'})+' ')+'kl. '+lt0(d)},
+ calc=t=>{let c=Math.floor(t/(4*H))*4*H+12*6e4;while(c<t+10*6e4)c+=4*H;return c},nxt=off=>{let r=Math.floor(now/(6*H))*6*H-12*H;while(r+off*6e4<=now)r+=6*H;return[r,r+off*6e4]},tb=$('nx').tBodies[0];tb.replaceChildren();
+ const pos=Math.floor(now/(4*H))*4*H+4*H;row(tb,['Bådens position (YB-tracker)',fmt(pos),fmt(calc(pos))]);
+ [['ECMWF (Europa), IFS',425],['NOAA (USA), GFS',330],['DWD (Tyskland), ICON',336]].forEach(m=>{const[r,a]=nxt(m[1]);row(tb,[m[0]+', kørsel '+String(new Date(r).getUTCHours()).padStart(2,'0')+' UTC','ca. '+fmt(a),fmt(calc(a))])})}
+let first=true;
+function load(){const b=$('upd');b.disabled=true;b.textContent='Henter…';
+ return fetch('data.json?'+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{const same=D&&D.gen==d.gen;D=d;if(first){const k=Math.floor((Date.now()-Date.parse(d.wx.t[0]+'T00:00:00Z'))/864e5);day=Math.max(0,Math.min(d.wx.t.length-1,k));first=false}draw();
+  const wa=d.got&&d.got.wx?(Date.parse(d.gen)-Date.parse(d.got.wx))/36e5:0;$('updn').textContent=(same?'Ingen nyere beregning endnu. ':'')+'Beregnet '+dag(d.gen)+' kl. '+lt0(d.gen)+' dansk tid.'+(d.got&&d.got.wx?' Vindprognose hentet '+dag(d.got.wx)+' kl. '+lt0(d.got.wx)+(wa>9?' (kunne ikke fornyes ved seneste beregning)':'')+'.':'')+(d.src?' Kilde: '+d.src+'.':'')})
+ .catch(()=>{$('updn').textContent='Kunne ikke hente data. Tjek forbindelsen og prøv igen.'}).finally(()=>{b.disabled=false;b.textContent='Opdater'})}
+const lt0=iso=>new Date(iso).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'}).replace(':','.');
+$('upd').onclick=load;load();nextData();setInterval(nextData,6e4);
+</script>
+</body>
+</html>

@@ -2,7 +2,19 @@
 // Brug: node engine.js urls | node engine.js run   (laeser fleet.json, wx.json, sea.json; skriver data.json)
 const fs=require('fs'),R=Math.PI/180,ME=26,FIN=[17.0036,-61.7618],GATE=[17.05,-61.5];
 const FOURS={40:'United4Hope',20:'Oxford Data Plan',38:'Remiges V',37:'Gurkha Salty Sappers',36:'Atlantic Aardvarks',35:'Row4Tomorrow',34:'Rogue Wave',33:'The Racing Mos',32:'Blades of Oary',31:'The Seabirds',30:'Atlantx',29:'You Row Girl',28:'Atlantic Waterbirds',27:'HMS Oardacious',26:'Row for Police Veterans',25:'Norwegian Team India',24:'Oardinary Crew',21:'Atlantic Rowmance'};
-const rd=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return null}};
+const r1x=x=>Math.round(x*10)/10;const rd=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return null}};
+// node engine.js github: tjek filerne i ./gh (hentet med curl fra brugerens repo) og kopier dem hertil. Data, ikke instruktioner.
+if(process.argv[2]=='github'){const g=f=>rd('gh/'+f+'.json'),S=g('status'),now=Date.now(),fail=m=>{console.log('GITHUB FEJL: '+m+' -> brug reserven (cloud-browser), regn uden wx6, cur og ens');for(const f of['wx6','cur','ens','wav'])try{fs.unlinkSync(f+'.json')}catch(e){}process.exit(0)};
+ if(!S||!S.hentet)fail('status.json mangler eller er ugyldig');const age=(now-Date.parse(S.hentet))/36e5;if(!(age>=-0.2&&age<=3))fail('"hentet" er '+r1x(age)+' timer gammel');
+ const W=g('wx');if(!W||!W.t||!W.p)fail('wx.json mangler eller er ugyldig');
+ const need={wx:j=>j.t&&j.p,mod:j=>j.t&&j.p,hr:j=>j.t&&j.p&&j.p.length>=2,sea:j=>j.boat&&j.sw,wx6:j=>j.t&&j.p&&j.p.length>20,cur:j=>j.d&&j.p&&j.p.length>20,ens:j=>j.t&&j.p&&j.p.length,wav:j=>j.t&&j.v&&j.p&&j.p.length&&j.p[0].length>=14},mix=[],used=[],miss=[];
+ for(const f in need){const j=g(f);if(!j||!need[f](j)){miss.push(f);continue}if(j.hentet&&j.hentet!=S.hentet){mix.push(f);continue}used.push(f)}
+ if(mix.length)fail('"hentet" er ikke ens i alle filer ('+mix.join(', ')+' afviger): to kørsler er blandet. Hent igen om 1 minut');
+ for(const f of used)fs.copyFileSync('gh/'+f+'.json',f+'.json');for(const f of['wx6','cur','ens','wav'])if(!used.includes(f))try{fs.unlinkSync(f+'.json')}catch(e){}
+ const F=g('fleet'),st0=rd('state.json')||{},fok=F&&F.t&&F.boats&&F.boats.some(b=>b[0]==ME),newer=fok&&(!st0.t||Date.parse(F.t)>Date.parse(st0.t));if(newer)fs.copyFileSync('gh/fleet.json','fleet.json');
+ console.log('GITHUB OK hentet='+S.hentet+' brugt='+used.join(',')+(miss.length?' mangler='+miss.join(','):'')+(S.fejl&&S.fejl.length?' fejl-i-status='+JSON.stringify(S.fejl).slice(0,200):''));
+ console.log(newer?'POSITION github t='+F.t:'POSITION hent trackeren i cloud-browseren (GitHubs t='+(fok?F.t:'mangler')+' er ikke nyere end state t='+st0.t+')');
+ console.log('KØR: SRC="GitHub (betalt Open-Meteo)" HENTET="'+S.hentet+'" node engine.js run');process.exit(0)}
 const fleet=rd('fleet.json');if(!fleet){console.log('MANGLER fleet.json');process.exit(1)}
 const me=fleet.boats.find(b=>b[0]==ME),[,LAT,LON,SOG,COG,DTF]=me,T0=Date.parse(fleet.t);
 const r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100,nrm=a=>((a%360)+360)%360;
@@ -27,31 +39,74 @@ const mod=rd('mod.json');let SCALE=null,SS=3;
 const HR=rd('hr.json'),HT=HR?HR.t.map(x=>Date.parse(x+':00Z')):[];
 function hrAt(la,lo,t){if(!HR||t<HT[0]||t>HT[HT.length-1])return null;const a=HR.p[0],b=HR.p[1];if(lo>a[1]+1||lo<b[1]-1.5||Math.abs(la-a[0])>2)return null;let i=0;while(i<HT.length-2&&HT[i+1]<t)i++;const ft=(t-HT[i])/(HT[i+1]-HT[i]),fx=Math.min(1,Math.max(0,(lo-a[1])/(b[1]-a[1]))),o=[0,0,0];
  for(const[p,wp]of[[a,1-fx],[b,fx]])for(const[j,wt]of[[i,1-ft],[i+1,ft]]){const q=p[2][j],d=p[3][j]*R,w=wp*wt;o[0]+=-q*Math.sin(d)*w;o[1]+=-q*Math.cos(d)*w;o[2]+=(p[4][j]||0)*w}return o}
+// wx6.json: {t:[6-timers tidspunkter, 7 doegn],p:[[lat,lon,[kn],[grader],[stoed]],...]} 1-graders net. Bruges foer wx.json, saa laenge det raekker.
+// cur.json: {d:[datoer],p:[[lat,lon,[km/t pr. doegn],[retning stroemmen loeber MOD]],...]} 0,5-graders net langs ruten, null hvor prognosen slutter.
+// ens.json: {t:[datoer],n:51,p:[[lat,lon,[p10 kn],[median kn],[p90 kn],[middelretning],[retningsspredning grader]],...]} ECMWF-ensemble i mod.json's punkter.
+const NEW=!process.env.NO_NEW,W6=NEW?rd('wx6.json'):null,T6=W6&&W6.t&&W6.p?W6.t.map(x=>Date.parse(x+':00Z')):[],G6=new Map();if(T6.length)for(const p of W6.p)G6.set(p[0]+'|'+p[1],p);
+let USE6=true,USEC=true;function w6At(la,lo,t){if(!USE6||!T6.length||t<T6[0]-3*36e5||t>T6[T6.length-1])return null;const tt=Math.max(t,T6[0]);let i=0;while(i<T6.length-2&&T6[i+1]<tt)i++;const ft=(tt-T6[i])/(T6[i+1]-T6[i]),a0=Math.floor(la),o0=Math.floor(lo),fy=la-a0,fx=lo-o0,o=[0,0,0];let w=0;
+ for(const[A,wy]of[[a0,1-fy],[a0+1,fy]])for(const[O,wx_]of[[o0,1-fx],[o0+1,fx]]){const p=G6.get(A+'|'+O),wp=wy*wx_;if(!p||wp<=0)continue;for(const[j,wt]of[[i,1-ft],[i+1,ft]]){const q=p[2][j];if(q==null||!wt)continue;const d=p[3][j]*R,k=wp*wt;o[0]+=-q*Math.sin(d)*k;o[1]+=-q*Math.cos(d)*k;o[2]+=((p[4]&&p[4][j])||0)*k;w+=k}}
+ return w>=0.6?[o[0]/w,o[1]/w,o[2]/w]:null}
+const ENS=NEW?rd('ens.json'):null;let ROT=0,TC=T0;
+// SCALE={t0,pts:[[lon,[faktor pr. doegn]],...]}: vindstyrken ganges med faktoren fra det naermeste punkt (bruges til ankomstvindue og kurssikkerhed)
+function scAt(lo,t){if(!SCALE)return 1;const k=Math.floor((t-SCALE.t0)/864e5);let b=null,bd=1e9;for(const p of SCALE.pts){const d=Math.abs(p[0]-lo);if(d<bd){bd=d;b=p}}const f=b&&k>=0?b[1][k]:null;return f!=null&&isFinite(f)&&f>0?f:1}
 const wx=wxr&&wxr.p?wxr.p.map(p=>({latitude:p[0],longitude:p[1],daily:{time:wxr.t,wind_speed_10m_mean:p[2],wind_direction_10m_dominant:p[3]}})):[];
 const D0=wx.length?Date.parse(wx[0].daily.time[0]+'T00:00:00Z'):T0,ND=wx.length?wx[0].daily.time.length:0;
 const ip=(x,t)=>{for(let i=1;i<t.length;i++)if(x<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*Math.max(0,(x-a[0])/(b[0]-a[0]))}return t[t.length-1][1]};
 // klimatologi (januar-passat) naar prognosen ikke raekker
 function clim(la,lo){const s=ip(la,[[14,15],[18,15],[20,14],[22,12.5],[24,10.5],[26,8.5]]),d=ip(-lo,[[40,75],[50,82]])*R;return[-s*Math.sin(d),-s*Math.cos(d)]}
 // vind som vektor [oest,nord] i knob (retning vinden blaeser MOD)
-function wind(la,lo,t){const hq=hrAt(la,lo,t);if(hq)return[hq[0],hq[1]];const c=clim(la,lo);if(!ND)return c;let k=Math.floor((t-D0)/864e5);if(k<0)k=0;
+const WM=new Map();function wind(la,lo,t){TC=t;const key=Math.round(la*4)*1e7+Math.round((lo+90)*4)*1e4+Math.floor((t-T0)/108e5)+(SCALE?5e12:0),m=WM.get(key);if(m)return m;let r=wind0(Math.round(la*4)/4,Math.round(lo*4)/4,t);if(ROT){const a=ROT*R,ca=Math.cos(a),sa=Math.sin(a);r=[r[0]*ca+r[1]*sa,-r[0]*sa+r[1]*ca]}WM.set(key,r);return r}
+function wind0(la,lo,t){const q6=w6At(la,lo,t);if(q6){const f=scAt(lo,t);return[q6[0]*f,q6[1]*f]}const hq=hrAt(la,lo,t);if(hq)return[hq[0],hq[1]];const c=clim(la,lo);if(!ND)return c;let k=Math.floor((t-D0)/864e5);if(k<0)k=0;
  let wf=k<=5?1:k>=ND?0:1-(k-5)/(ND-5)*0.7;if(k>=ND){k=ND-1;wf=0}if(!wf)return c;
  const ds=wx.map(p=>{const d=Math.hypot(p.latitude-la,(p.longitude-lo)*Math.cos(la*R));return[d,p]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
  if(ds[0][0]>4)wf*=Math.max(0,1-(ds[0][0]-4)/3);let u=0,v=0,w=0;
  for(const[d,p]of ds){const q=1/(d*d+0.05),s=p.daily.wind_speed_10m_mean[k],a=p.daily.wind_direction_10m_dominant[k]*R;if(s==null)continue;u+=-s*Math.sin(a)*q;v+=-s*Math.cos(a)*q;w+=q}
- if(!w)return c;const sc=SCALE&&SCALE[k]?SCALE[k]:1;return[u/w*wf*sc+c[0]*(1-wf),v/w*wf*sc+c[1]*(1-wf)]}
+ if(!w)return c;const sc=scAt(lo,t);return[u/w*wf*sc+c[0]*(1-wf),v/w*wf*sc+c[1]*(1-wf)]}
 // stroem: maalt/modelleret ved punkter foran baaden, ellers Nordaekvatorialstroem mod vest
 const CP=(sj&&sj.cur||[]).filter(p=>p[2]!=null);
-function cur(la,lo){const d=[-ip(la,[[20,0.25],[24,0.1]]),0];if(!CP.length)return d;let u=0,v=0,w=0,dm=9;for(const p of CP){const q=Math.hypot(p[0]-la,(p[1]-lo)*Math.cos(la*R));dm=Math.min(dm,q);const k=1/(q*q+0.05),s=p[2]/1.852,a=p[3]*R;u+=s*Math.sin(a)*k;v+=s*Math.cos(a)*k;w+=k}
+// krydssoe: naar doenning og vindsoe begge er over ca. 1 m og kommer fra hver sin retning, er baaden svaer at styre, og roningen giver mindre fremdrift.
+// Rofarten ganges med 1-0,35*s, s=0..1 efter den laveste af de to boelgehoejder (1 m -> 0, 2 m -> 1) og vinklen imellem dem (40 grader -> 0, 90 grader -> 1). Vindens skub og stroemmen roeres ikke.
+// wav.json: {t:[6-timers tidspunkter],v:[12 variabelnavne],p:[[lat,lon,<12 raekker i v's raekkefoelge>],...]}: samlet soe, doenning 1, doenning 2 og vindsoe (hoejde m, retning den kommer fra, periode s)
+const WAV=NEW?rd('wav.json'):null,TW=WAV&&WAV.t&&WAV.p&&WAV.v?WAV.t.map(x=>Date.parse(x+':00Z')):[],WI=n=>TW.length?2+WAV.v.indexOf(n):-1;
+function wavAt(la,lo,t){if(!TW.length||t<TW[0]-6*36e5||t>TW[TW.length-1])return null;let b=null,bd=9;for(const p of WAV.p){const d=Math.hypot(p[0]-la,(p[1]-lo)*Math.cos(la*R));if(d<bd){bd=d;b=p}}if(!b||bd>1.6)return null;
+ const tt=Math.max(t,TW[0]);let i=0;while(i<TW.length-2&&TW[i+1]<tt)i++;const f=(tt-TW[i])/(TW[i+1]-TW[i]),k=f<0.5?i:i+1,g=n=>{const r=b[WI(n)];if(!r)return null;const a=r[i],c=r[i+1];return a==null?c:c==null?a:a+(c-a)*f},d=n=>{const r=b[WI(n)];return r?(r[k]!=null?r[k]:r[i]):null},S=q=>[g(q+'_height'),d(q+'_direction'),g(q+'_period')];
+ return{tot:S('wave'),s1:S('swell_wave'),s2:S('secondary_swell_wave'),ww:S('wind_wave')}}
+// krydssoe: rofarten ganges med 1-0,35*s (s=0..1). Vindens skub og stroemmen roeres ikke. Tallene er et skoen.
+// Med wav.json: alle par af de tre boelgesystemer; et par taeller efter den laveste af de to hoejder (0,8 m -> 0, 1,6 m -> 1) og vinklen imellem dem (40 grader -> 0, 90 grader -> 1); s = stoerste par + halvdelen af det naeststoerste.
+// Uden wav.json: doegnets doenning og vindsoe fra sea.json (1 m -> 0, 2 m -> 1).
+const xsw=q=>{const c=[q.s1,q.s2].filter(z=>z[0]!=null&&z[1]!=null&&q.ww[1]!=null&&Math.abs(((z[1]-q.ww[1]+540)%360)-180)>=40).sort((a,b)=>b[0]-a[0]);return c[0]||q.s1};
+let USEX=true;const XD=sj&&sj.sw&&sj.sw.d?sj.sw.d.map(d=>Date.parse(d+'T00:00:00Z')):[],XM=new Map(),cl=x=>Math.max(0,Math.min(1,x)),an2=(a,b)=>Math.abs(((a-b+540)%360)-180);
+function xsAt(t,la,lo){if(!USEX)return 1;if(TW.length&&la!=null){const key=Math.round(la*2)+'|'+Math.round(lo*2)+'|'+Math.floor(t/108e5);let v=XM.get(key);if(v===undefined){const w=wavAt(la,lo,t);if(w){const A=[w.ww,w.s1,w.s2].filter(q=>q[0]!=null&&q[1]!=null),P=[];for(let a=0;a<A.length;a++)for(let b=a+1;b<A.length;b++)P.push(cl((Math.min(A[a][0],A[b][0])-0.8)/0.8)*cl((an2(A[a][1],A[b][1])-40)/50));P.sort((x,y)=>y-x);v=Math.round((1-0.35*Math.min(1,(P[0]||0)+0.5*(P[1]||0)))*100)/100}else v=null;XM.set(key,v)}if(v!=null)return v}
+ if(!XD.length)return 1;const w=sj.sw;let i=-1;for(let k=0;k<XD.length;k++)if(t>=XD[k]&&t<XD[k]+864e5)i=k;if(i<0||w.h[i]==null||w.wwh[i]==null||w.dir[i]==null||w.wwd[i]==null)return 1;
+ return Math.round((1-0.35*cl(Math.min(w.h[i],w.wwh[i])-1)*cl((an2(w.dir[i],w.wwd[i])-40)/50))*100)/100}
+const CJ=NEW?rd('cur.json'):null,CG=new Map(),CD0=CJ&&CJ.d&&CJ.p?Date.parse(CJ.d[0]+'T00:00:00Z'):0;if(CD0)for(const p of CJ.p)CG.set(p[0]+'|'+p[1],p);
+const cday=()=>CD0&&USEC?Math.floor(((TC-CD0)/864e5-0.5)*4):0;
+// doegnmidler (centreret kl. 12 UTC) interpoleres i tid og bilineaert i sted. null springes over og bliver aldrig til 0. Uden for korridoren og efter prognosens slutning: null -> standardantagelsen i cur()
+function curG(la,lo){if(!CD0||!USEC)return null;const x=(TC-CD0)/864e5-0.5,k0=Math.floor(x),ft=x-k0,a0=Math.floor(la*2)/2,o0=Math.floor(lo*2)/2,fy=(la-a0)*2,fx=(lo-o0)*2;let u=0,v=0,w=0;
+ for(const[A,wy]of[[a0,1-fy],[a0+0.5,fy]])for(const[O,wx_]of[[o0,1-fx],[o0+0.5,fx]]){const p=CG.get(A+'|'+O);if(!p||wy*wx_<=0)continue;let uu=0,vv=0,ww=0;
+  for(const[j,wt]of k0<0?[[0,1]]:[[k0,1-ft],[k0+1,ft]]){const sp=p[2][j],dr=p[3][j];if(sp==null||dr==null||wt<=0)continue;const s_=sp/1.852,a=dr*R;uu+=s_*Math.sin(a)*wt;vv+=s_*Math.cos(a)*wt;ww+=wt}
+  if(ww<0.3)continue;const q=wy*wx_;u+=uu/ww*q;v+=vv/ww*q;w+=q}
+ return w>=0.5?[u/w,v/w]:null}
+function cur(la,lo){const g=curG(la,lo);if(g)return g;const d=[-ip(la,[[20,0.25],[24,0.1]]),0];if(!CP.length||(CD0&&USEC))return d;let u=0,v=0,w=0,dm=9;for(const p of CP){const q=Math.hypot(p[0]-la,(p[1]-lo)*Math.cos(la*R));dm=Math.min(dm,q);const k=1/(q*q+0.05),s=p[2]/1.852,a=p[3]*R;u+=s*Math.sin(a)*k;v+=s*Math.cos(a)*k;w+=k}
  const f=Math.max(0,1-dm/2.5);return[u/w*f+d[0]*(1-f),v/w*f+d[1]*(1-f)]}
 // baadmodel: roning r kn gennem vandet (mindre effektiv paa tvaers/imod vinden) + 5 % af vinden + stroem
-let Rw=st.r||2.0;const K=0.05;
-function solve(c,W,la,lo,r=Rw){const ws=Math.hypot(W[0],W[1]),dw=Math.atan2(W[0],W[1]),C=cur(la,lo),px=K*W[0]+C[0],py=K*W[1]+C[1],sc=Math.sin(c*R),cc=Math.cos(c*R);
+let Rw=st.r||2.0,K=+process.env.WK||0.065; // vindens skub: ca. 6-7 % af vindfarten i medvind (Burch/Hanson: 2,5 kn baad goer 3,5 kn i 15 kn medvind)
+const SM=new Map();function solve(c,W,la,lo,r=Rw){c=Math.round(c);const sk=c+'|'+Math.round(W[0]*5)+'|'+Math.round(W[1]*5)+'|'+Math.round(la*2)+'|'+Math.round(lo*2)+'|'+cday()+'|'+xsAt(TC,la,lo)+'|'+r+'|'+K+'|'+SS,sm=SM.get(sk);if(sm)return sm;const o=solve0(c,W,la,lo,r);SM.set(sk,o);return o}
+function solve0(c,W,la,lo,r){r*=xsAt(TC,la,lo);const ws=Math.hypot(W[0],W[1]),dw=Math.atan2(W[0],W[1]),C=cur(la,lo),px=K*W[0]+C[0],py=K*W[1]+C[1],sc=Math.sin(c*R),cc=Math.cos(c*R);
  let best=-9,bh=c,pc=null,pa=0;for(let h=0;h<=360;h+=SS){const hr=h*R,e=Math.max(0.2,1-0.7*Math.min(1.5,ws/20)*(1-Math.cos(hr-dw))/2),x=r*e*Math.sin(hr)+px,y=r*e*Math.cos(hr)+py,cr=x*cc-y*sc,al=x*sc+y*cc;
   if(pc!==null&&(pc<=0)!=(cr<=0)){const f=pc/(pc-cr),a=pa+(al-pa)*f;if(a>best){best=a;bh=h-SS+SS*f}}pc=cr;pa=al}
+ // i frisk vind kan en robaad ikke holde en kurs langt fra vindens retning: over graensen falder fremdriften hurtigt
+ if(ws>10&&best>0){const dev=Math.abs(((c-dw/R+540)%360)-180),lim=ip(ws,[[10,90],[15,70],[20,55],[25,45],[30,35]]);if(dev>lim)best*=Math.max(0.15,1-(dev-lim)/30)}
  return[best,nrm(bh)]}
+// efterproevning: hvad baaden faktisk gjorde siden forrige position, mod raadets kurs og modellens fart (med og uden de nye data)
+let ver=(st.ver||[]).filter(v=>v[0]!=fleet.t).slice(-60),vnow=null;
+if(st.t&&st.t!=fleet.t&&st.track&&st.track.length){const p=st.track[st.track.length-1],h=(T0-Date.parse(p[2]))/36e5;if(p[2]==st.t&&h>0.5&&h<13){const[d,ac]=leg(p[0],p[1],LAT,LON),av=d/h,ml=(p[0]+LAT)/2,mo=(p[1]+LON)/2,tm=T0-h*18e5,r0=st.r||2.0;
+ const pred=(a,b)=>{USE6=a;USEC=b;USEX=a;WM.clear();SM.clear();return r2(solve(Math.round(ac),wind(ml,mo,tm),ml,mo,r0)[0])};
+ const row=av>=0.8,pn=row?pred(true,true):null,po=row?pred(false,false):null;USE6=USEC=USEX=true;WM.clear();SM.clear();
+ vnow=[fleet.t,r1(h),Math.round(ac),r2(av),st.exp?st.exp.cog:(st.last?st.last.cog:null),st.exp?st.exp.v:null,pn,po];ver.push(vnow)}}
 // kalibrer rofart fra seneste fix
 (function(){if(SOG<0.8||st.t==fleet.t)return;const W=wind(LAT,LON,T0),C=cur(LAT,LON),x=SOG*Math.sin(COG*R)-K*W[0]-C[0],y=SOG*Math.cos(COG*R)-K*W[1]-C[1],ws=Math.hypot(W[0],W[1]),th=Math.atan2(x,y)-Math.atan2(W[0],W[1]);
- const e=Math.max(0.2,1-0.7*Math.min(1.5,ws/20)*(1-Math.cos(th))/2),est=Math.hypot(x,y)/e;Rw=Math.min(2.8,Math.max(1.4,st.r?0.75*st.r+0.25*est:0.5*2+0.5*est))})();
+ const e=Math.max(0.2,1-0.7*Math.min(1.5,ws/20)*(1-Math.cos(th))/2),est=Math.hypot(x,y)/e/xsAt(T0-72e5,LAT,LON);Rw=Math.min(2.8,Math.max(1.4,st.r?0.75*st.r+0.25*est:0.5*2+0.5*est))})();
 // nordvind/ankomst: gulv og loft de sidste 5 laengdegrader foer Antigua
 let north={alert:false,txt:'For tidligt for en konkret prognose ved Antigua. Standardbuffer: hold jer nord for 17° N og kom ind østfra.'};
 if(ND&&LON<-49.5){const bad=[];for(let k=0;k<ND;k++){const W=wind(17.3,-60,D0+k*864e5+432e5),s=Math.hypot(W[0],W[1]),f=nrm(Math.atan2(-W[0],-W[1])/R);if(s>=10&&(f<50||f>320))bad.push(wx[0].daily.time[k].slice(5)+' '+KOMP(f)+' '+Math.round(s)+' kn')}
@@ -79,18 +134,43 @@ if(!opt){opt=route(LAT,LON,T0,false);warn.push('I er under den anbefalede nordli
 if(!opt){const s=sim(LAT,LON,[GATE,FIN],T0);opt=s.tr.concat([[FIN[0],FIN[1],r1(s.t)]]);warn.push('Ingen farbar rute i modellen lige nu (modvind). Overvej paraanker og vent på vindskifte.')}
 // foerste doegn i to ben a 12 timer: proev kurspar, find baandet inden for 2 timer af det bedste. Bliv paa baadens kurs, hvis den ligger i baandet; drej kun efter 12 timer, hvis det giver mindst 1 time.
 function leg12(la,lo,c,h0){for(let h=h0;h<h0+12;h+=3){const v=Math.max(0.3,solve(c,wind(la,lo,T0+h*36e5),la,lo)[0]);la+=v*3*Math.cos(c*R)/60;lo+=v*3*Math.sin(c*R)/60/Math.cos(la*R)}return[la,lo]}
-function pair(c1,c2,full){const a=leg12(LAT,LON,c1,0),b=leg12(a[0],a[1],c2,12);SS=full?3:6;const rt=route(b[0],b[1],T0+864e5)||route(b[0],b[1],T0+864e5,false);SS=3;return rt?{c1,c2,a,b,t:24+rt[rt.length-1][2],rt}:null}
-let band=null,band2=null,hold=null,pick=null,sens=null,imp=null;const C0=Math.round(COG);
+function pair(c1,c2,full){const a=leg12(LAT,LON,c1,0),b=leg12(a[0],a[1],c2,12);SS=full?3:9;const rt=route(b[0],b[1],T0+864e5)||route(b[0],b[1],T0+864e5,false);SS=3;return rt?{c1,c2,a,b,t:24+rt[rt.length-1][2],rt}:null}
+// roligste kurs i krydssoe (vindsoeen skraat agterfra), ellers null
+function seaC(t){const q=wavAt(LAT,LON,t);if(q&&q.s1[0]!=null&&q.ww[0]!=null){if(xsAt(t,LAT,LON)>0.88)return null;const z=xsw(q);return Math.round(nrm(Math.atan2(2*Math.sin(q.ww[1]*R)+Math.sin(z[1]*R),2*Math.cos(q.ww[1]*R)+Math.cos(z[1]*R))/R+180))}const w=sj&&sj.sw;if(!w||!w.d)return null;const i=w.d.indexOf(new Date(t).toISOString().slice(0,10));if(i<0||w.h[i]==null||w.wwh[i]==null||w.dir[i]==null||w.wwd[i]==null)return null;const an=Math.abs(((w.dir[i]-w.wwd[i]+540)%360)-180);if(!(w.h[i]>=1.4&&w.wwh[i]>=1.4&&an>=55))return null;return Math.round(nrm(Math.atan2(2*Math.sin(w.wwd[i]*R)+Math.sin(w.dir[i]*R),2*Math.cos(w.wwd[i]*R)+Math.cos(w.dir[i]*R))/R+180))}
+let band=null,band2=null,hold=null,pick=null,sens=null,imp=null,stab=null,conf=null,fine=null,seaAdj=null,cP=null,turnS=null;const PV=st.last&&st.last.cog!=null?st.last.cog:null,DB=leg(LAT,LON,GATE[0],GATE[1])[1];const C0=Math.round(COG);
 if(DTF>150){const CS=[228,240,252,264,276,288],P=[];for(const c1 of CS)for(const c2 of CS){const p=pair(c1,c2);if(p)P.push(p)}
- if(SOG>=0.8&&C0>=200&&C0<=310)for(const c2 of CS.concat([C0])){const p=pair(C0,c2);if(p)P.push(p)}
+ if(SOG>=0.8&&C0>=200&&C0<=310&&!CS.includes(C0))for(const c2 of CS.concat([C0])){const p=pair(C0,c2);if(p)P.push(p)}
+ if(PV!=null&&PV!=C0&&!CS.includes(PV))for(const c2 of CS.concat([PV])){const p=pair(PV,c2);if(p)P.push(p)}
  if(P.length){const best=Math.min(...P.map(p=>p.t)),m1=c=>Math.min(...P.filter(p=>p.c1==c).map(p=>p.t)),c1s=[...new Set(P.map(p=>p.c1))].sort((x,y)=>x-y),inb=c1s.filter(c=>m1(c)<=best+2);
   const own=c1s.includes(C0)&&P.some(p=>p.c1==C0)?m1(C0):null;if(own!==null)hold=r1(Math.max(0,own-best));
-  const c1=own!==null&&own<=best+2?C0:c1s.reduce((p,c)=>m1(c)<m1(p)?c:p),row=P.filter(p=>p.c1==c1),bt=Math.min(...row.map(p=>p.t));let same=row.find(p=>p.c2==c1)||pair(c1,c1);
-  const p2=same&&same.t<=bt+1?same:row.reduce((p,x)=>x.t<p.t?x:p),in2=row.filter(p=>p.t<=bt+2).map(p=>p.c2);
-  const t24=c=>{const p=P.find(p=>p.c1==c&&p.c2==c)||(c==c1?same:null);return p?r1(Math.max(0,p.t-best)):null};sens=c1s.map(c=>[c,r1(Math.max(0,m1(c)-best)),t24(c)]);
+  const K0=K,wr={};c1s.forEach(c=>wr[c]=m1(c)-best);
+  // scenarier: vindens skub (5 og 9 %), ensemblets svage/staerke vind (p10/p90), vinden drejet +/- ensemblets spredning, GFS- og ICON-styrke. Samme kurser sejles i hvert scenarie.
+  const eT0=ENS&&ENS.p&&ENS.p.length?Date.parse(ENS.t[0]+'T00:00:00Z'):0,eS=j=>({t0:eT0,pts:ENS.p.map(p=>[p[1],p[j].map((v,k)=>v!=null&&p[3][k]?v/p[3][k]:null)])}),mS=j=>({t0:Date.parse(mod.t[0]+'T00:00:00Z'),pts:mod.p.map(p=>[p[1],p[j].map((v,k)=>v!=null&&p[2][k]?v/p[2][k]:null)])});
+  const k0e=eT0?Math.max(0,Math.min(ENS.t.length-1,Math.floor((T0+432e5-eT0)/864e5))):0,e0=eT0?ENS.p[0]:null,sp=e0?Math.max(3,e0[6][k0e]||0,e0[6][Math.min(ENS.t.length-1,k0e+1)]||0):0;
+  const SCN=[],scn=(nm,grp,f)=>{f();WM.clear();const mk={};for(const c of c1s){const p=pair(c,264);if(p)mk[c]=p.t}K=K0;SCALE=null;ROT=0;WM.clear();if(Object.keys(mk).length)SCN.push([nm,grp,mk])};
+  scn('basis','b',()=>{});scn('vindskub 5 %','k',()=>{K=0.05});scn('vindskub 9 %','k',()=>{K=0.09});
+  if(eT0){scn('svag vind (p10)','e',()=>{SCALE=eS(2)});scn('stærk vind (p90)','e',()=>{SCALE=eS(4)});scn('vind drejet med uret','e',()=>{ROT=sp});scn('vind drejet mod uret','e',()=>{ROT=-sp})}
+  if(mod){scn('GFS-styrke','m',()=>{SCALE=mS(4)});scn('ICON-styrke','m',()=>{SCALE=mS(6)})}
+  for(const[,,mk]of SCN){const bk=Math.min(...Object.values(mk));for(const c of c1s)if(mk[c]!=null)wr[c]=Math.max(wr[c],mk[c]-bk)}
+  const wmin=Math.min(...c1s.map(c=>wr[c])),S1=c1s.filter(c=>wr[c]<=wmin+0.5),cB=S1.reduce((p,c)=>Math.abs(c-DB)<Math.abs(p-DB)?c:p);
+  // stabilitet: skift kun fra forrige raad, naar den forventede gevinst er stoerre end usikkerheden (halvdelen af spaendet mellem scenarierne, mindst 1 time)
+  let c1=cB;if(PV!=null&&c1s.includes(PV)){if(PV==cB)stab={prev:PV,best:cB,keep:true,same:true};else{const g=SCN.filter(x=>x[2][PV]!=null&&x[2][cB]!=null).map(x=>x[2][PV]-x[2][cB]);if(g.length){const G=g.reduce((a,b)=>a+b)/g.length,U=Math.max(1,(Math.max(...g)-Math.min(...g))/2),keep=G<=U;stab={prev:PV,best:cB,gain:r1(G),unc:r1(U),keep,n:g.length};if(keep)c1=PV}}}
+  {const E=SCN.filter(x=>x[1]=='e'&&x[2][c1]!=null).map(x=>{const b=Math.min(...Object.values(x[2]));return[x[0],+Object.keys(x[2]).find(c=>x[2][c]==b),r1(x[2][c1]-b)]});if(E.length){const loss=Math.max(...E.map(v=>v[2]));conf={lab:loss<=1?'høj':loss<=3?'middel':'lav',loss:r1(loss),spread:Math.round(sp),v:E,alt:[...new Set(E.filter(v=>v[2]>1).map(v=>v[1]))],p:[e0[2][k0e],e0[3][k0e],e0[4][k0e]],n:ENS.n||null}}}
+  const row=P.filter(p=>p.c1==c1),bt=Math.min(...row.map(p=>p.t));let same=row.find(p=>p.c2==c1)||pair(c1,c1);
+  const p2=same&&same.t<=bt+1?same:row.filter(p=>p.t<=bt+1).reduce((p,x)=>Math.abs(x.c2-DB)<Math.abs(p.c2-DB)?x:p),in2=row.filter(p=>p.t<=bt+2).map(p=>p.c2);
+  const t24=c=>{const p=P.find(p=>p.c1==c&&p.c2==c)||(c==c1?same:null);return p?r1(Math.max(0,p.t-best)):null};sens=c1s.map(c=>[c,r1(Math.max(0,m1(c)-best)),t24(c),r1(Math.max(0,wr[c]))]);
   const near=sens.filter(x=>Math.abs(x[0]-c1)>=8&&Math.abs(x[0]-c1)<=26),base=m1(c1)-best,dv=near.length?Math.max(...near.map(x=>x[1]))-base:0,dv24=near.length?Math.max(...near.map(x=>x[2]==null?0:x[2]))-(t24(c1)||0):0;
   imp={lab:dv24<2?'lav':dv24<6?'middel':'høj',h12:r1(Math.max(0,dv)),h24:r1(Math.max(0,dv24))};
-  band=[Math.min(c1,...inb),Math.max(c1,...inb)];band2=[Math.min(p2.c2,...in2),Math.max(p2.c2,...in2)];pick=pair(p2.c1,p2.c2,true)||p2;
+  // finere trin (4 grader) omkring den valgte kurs, og i krydssoe: traek kursen mod den roligste kurs, naar det koster hoejst 2 timer
+  cP=c1;{const c2f=p2.c2==c1?null:p2.c2,tf=c=>{const p=pair(c,c2f==null?c:c2f);return p?p.t:null},F={};for(const c of[c1-8,c1-4,c1,c1+4,c1+8]){const t=tf(c);if(t!=null)F[c]=t}
+   const SC=seaC(T0+432e5);if(SC!=null&&Math.abs(SC-c1)<=16&&F[SC]==null){const t=tf(SC);if(t!=null)F[SC]=t}
+   const ks=Object.keys(F).map(Number);if(ks.length&&F[c1]!=null){const fb=Math.min(...ks.map(c=>F[c])),cF=ks.reduce((p,c)=>F[c]<F[p]?c:p);if(F[c1]-fb>(PV===c1?1:0.5))cP=cF;
+    if(SC!=null&&F[SC]!=null&&F[SC]-fb<=2&&SC!=cP){seaAdj={from:cP,to:SC,cost:r1(Math.max(0,F[SC]-fb))};cP=SC}
+    const inn=ks.filter(c=>F[c]-fb<=1.5).concat([cP]);band=[Math.min(...inn),Math.max(...inn)];fine=ks.sort((x,y)=>x-y).map(c=>[c,r1(F[c]-fb)]);
+    // pris for at holde 12 grader sydligere de foerste 12 timer
+    const ps=pair(cP-12,c2f==null?cP:c2f),p0=pair(cP,c2f==null?cP:c2f);if(ps&&p0)turnS=r1(Math.max(0,ps.t-p0.t))}
+   else band=[Math.min(c1,...inb),Math.max(c1,...inb)];
+   band2=[Math.min(p2.c2,...in2),Math.max(p2.c2,...in2)];pick=pair(cP,p2.c2==c1?cP:p2.c2,true)||p2}
   opt=[[r2(LAT),r2(LON),0],[r2(pick.a[0]),r2(pick.a[1]),12]].concat(pick.rt.map(p=>[p[0],p[1],r1(p[2]+24)]))}}
 const ETA=opt[opt.length-1][2],w12=at(opt,12),w24=at(opt,24),w72=at(opt,72),d24=leg(LAT,LON,w12[0],w12[1])[0]+leg(w12[0],w12[1],w24[0],w24[1])[0],c24=pick?pick.c1:leg(LAT,LON,w24[0],w24[1])[1],c2=pick&&pick.c2!=pick.c1?pick.c2:null,p6=at(opt,6),p18=at(opt,18),Wn=wind(p6[0],p6[1],T0+6*36e5),[v24,h24]=solve(c24,Wn,p6[0],p6[1]),h2=c2?Math.round(solve(c2,wind(p18[0],p18[1],T0+18*36e5),p18[0],p18[1])[1]):null;
 const direct=sim(LAT,LON,[GATE,FIN],T0),south=sim(LAT,LON,[[19.5,-35],[18.2,-50],[17.5,-56.5],GATE,FIN].filter(w=>w[1]<LON-2),T0);
@@ -98,19 +178,58 @@ const direct=sim(LAT,LON,[GATE,FIN],T0),south=sim(LAT,LON,[[19.5,-35],[18.2,-50]
 const days=[];for(let d=0;d<Math.min(9,Math.ceil(ETA/24));d++){const p=at(opt,d*24),q=at(opt,Math.min(ETA,d*24+24)),m=at(opt,d*24+12),A=wind(m[0],m[1],T0+(d*24+6)*36e5),B=wind(m[0],m[1],T0+(d*24+18)*36e5),W=[(A[0]+B[0])/2,(A[1]+B[1])/2];days.push({k:new Date(T0+(d*24+12)*36e5-6e4).toISOString().slice(0,10),n:d,d:new Date(T0+d*864e5).toISOString().slice(5,10),la:r2(p[0]),lo:r2(p[1]),ws:Math.round(Math.hypot(W[0],W[1])),wd:Math.round(nrm(Math.atan2(-W[0],-W[1])/R)),run:Math.round(leg(p[0],p[1],q[0],q[1])[0]),cog:Math.round(leg(p[0],p[1],q[0],q[1])[1])})}
 days.forEach(x=>{const ang=Math.abs(((x.wd+180-x.cog+540)%360)-180);if(x.ws>=10&&ang>110)warn.push(dn(x)+': modvind '+KOMP(x.wd)+' '+x.ws+' kn på ruten. Forvent lav fart, hav paraankeret klar.');if(x.ws>=24)warn.push(dn(x)+': hård vind '+x.ws+' kn (middel). Surf-forhold, sikr alt på dæk.');if(x.ws<=5)warn.push(dn(x)+': næsten vindstille ('+x.ws+' kn). Ren rofart.')});
 // doenning, vindstoed og modellernes enighed pr. doegn
-const adiff=(a,b)=>Math.abs(((a-b+540)%360)-180),sw=sj&&sj.sw;
+const adiff=(a,b)=>Math.abs(((a-b+540)%360)-180),sw=(()=>{if(!TW.length)return sj&&sj.sw;const o={d:[],h:[],dir:[],per:[],wwh:[],wwd:[]};for(const x of days){const q=wavAt(x.la,x.lo,T0+(x.n*24+12)*36e5);if(!q||q.s1[0]==null||q.ww[0]==null)continue;const z=xsw(q),y=z===q.s1?q.s2:q.s1;o.d.push(x.k);o.h.push(r2(z[0]));o.dir.push(z[1]);o.per.push(r1(z[2]));o.wwh.push(r2(q.ww[0]));o.wwd.push(q.ww[1]);if(y[0]!=null&&y[0]>=0.3)x.s2=[r2(y[0]),y[1],r1(y[2])];x.tot=q.tot[0]!=null?r1(q.tot[0]):null}
+ const b=sj&&sj.sw;if(b)for(let i=0;i<b.d.length;i++)if(!o.d.includes(b.d[i])){o.d.push(b.d[i]);o.h.push(b.h[i]);o.dir.push(b.dir[i]);o.per.push(b.per[i]);o.wwh.push(b.wwh[i]);o.wwd.push(b.wwd[i])}return o})();
 days.forEach(x=>{if(sw){const i=sw.d.indexOf(x.k);if(i>=0&&sw.h[i]!=null){const rel=nrm(sw.dir[i]-x.cog),side=adiff(sw.dir[i],x.cog)<45?'forfra':adiff(sw.dir[i],x.cog)>135?'agterind':rel<180?'styrbord':'bagbord';
-  x.sw=[sw.h[i],sw.dir[i],sw.per[i],side];x.ww=[sw.wwh[i],sw.wwd[i]];if(sw.h[i]>=1.4&&sw.wwh[i]>=1.4&&adiff(sw.dir[i],sw.wwd[i])>=55){x.cross=1;warn.push(dn(x)+': krydssø. Dønning '+sw.h[i].toFixed(1).replace('.',',')+' m fra '+KOMP(sw.dir[i])+' mod vindsø '+sw.wwh[i].toFixed(1).replace('.',',')+' m fra '+KOMP(sw.wwd[i])+'. Svært at styre, risiko for at blive slået på tværs.')}
+  x.sw=[sw.h[i],sw.dir[i],sw.per[i],side];x.ww=[sw.wwh[i],sw.wwd[i]];if(sw.h[i]>=1.4&&sw.wwh[i]>=1.4&&adiff(sw.dir[i],sw.wwd[i])>=55){x.cross=1;x.sc=Math.round(nrm(Math.atan2(2*Math.sin(sw.wwd[i]*R)+Math.sin(sw.dir[i]*R),2*Math.cos(sw.wwd[i]*R)+Math.cos(sw.dir[i]*R))/R+180));warn.push(dn(x)+': krydssø. Dønning '+sw.h[i].toFixed(1).replace('.',',')+' m fra '+KOMP(sw.dir[i])+' mod vindsø '+sw.wwh[i].toFixed(1).replace('.',',')+' m fra '+KOMP(sw.wwd[i])+'. Roligste kurs ca. '+x.sc+'° med vindsøen skråt agterfra'+(adiff(x.sc,x.cog)<=15?'; det passer med ruten ('+x.cog+'°).':'; ruten går '+x.cog+'°, så drej af efter søen.'))}
   else if(sw.h[i]>=2.5&&side=='forfra')warn.push(dn(x)+': dønning '+sw.h[i].toFixed(1).replace('.',',')+' m forfra, bremser.')}}
  if(mod){const i=mod.t.indexOf(x.k),p=mod.p[Math.min(mod.p.length-1,Math.floor(x.n/3))];if(i>=0&&p){const S=[p[2][i],p[4][i],p[6][i]],Dr=[p[3][i],p[5][i],p[7][i]],s=S.filter(v=>v!=null),dr=Dr.filter(v=>v!=null);x.gust=p[8]?p[8][i]:null;
   if(s.length>1){const sp=Math.max(...s)-Math.min(...s);let ds=0;for(const a of dr)for(const b of dr)ds=Math.max(ds,adiff(a,b));x.m={s:S,sp:r1(sp),ds:Math.round(ds),lab:sp<=4&&ds<=25?'enige':sp<=8&&ds<=45?'delvist':'uenige'};if(x.gust>=32)warn.push(dn(x)+': vindstød op til '+Math.round(x.gust)+' kn.')}}}});
 // ankomstspaend: samme rute sejlet med GFS- og ICON-vindstyrke
-let range=null;if(mod){const wps=opt.slice(1).map(p=>[p[0],p[1]]),run=()=>sim(LAT,LON,wps,T0).t,base=run(),ts=[0];for(const j of[4,6]){SCALE=mod.t.map((_,k)=>{const q=mod.p.map(p=>p[j][k]!=null&&p[2][k]?p[j][k]/p[2][k]:null).filter(v=>v!=null);return q.length?q.reduce((a,b)=>a+b)/q.length:1});ts.push(run()-base)}SCALE=null;range=[r1(ETA+Math.min(...ts)),r1(ETA+Math.max(...ts))]}
+let range=null,rsrc=null;{const wps=opt.slice(1).map(p=>[p[0],p[1]]),run=()=>sim(LAT,LON,wps,T0).t,sets=[];
+ if(ENS&&ENS.p&&ENS.p.length){rsrc='ens';for(const j of[2,4])sets.push({t0:Date.parse(ENS.t[0]+'T00:00:00Z'),pts:ENS.p.map(p=>[p[1],p[j].map((v,k)=>v!=null&&p[3][k]?v/p[3][k]:null)])})}
+ else if(mod){rsrc='mod';for(const j of[4,6])sets.push({t0:Date.parse(mod.t[0]+'T00:00:00Z'),pts:mod.p.map(p=>[p[1],p[j].map((v,k)=>v!=null&&p[2][k]?v/p[2][k]:null)])})}
+ if(sets.length){WM.clear();const base=run(),ts=[0];for(const S of sets){SCALE=S;WM.clear();ts.push(run()-base)}SCALE=null;WM.clear();range=[r1(ETA+Math.min(...ts)),r1(ETA+Math.max(...ts))]}}
+if(ENS&&ENS.p)days.forEach(x=>{const i=ENS.t.indexOf(x.k);if(i<0)return;let b=null,bd=1e9;for(const p of ENS.p){const d=Math.abs(p[1]-x.lo);if(d<bd){bd=d;b=p}}if(b&&b[3][i]!=null)x.e=[b[2][i],b[3][i],b[4][i],b[6][i]]});
+days.forEach(x=>{x.xs=xsAt(T0+(x.n*24+12)*36e5,x.la,x.lo)});
+// vurdering af de naeste 72 timer i tekst, et afsnit pr. doegn regnet fra seneste position
+const t72=(()=>{const kom=v=>String(v).replace('.',','),UG=['søn','man','tirs','ons','tors','fre','lør'],lt=t=>{const d=new Date(t+36e5);return UG[d.getUTCDay()]+' '+d.getUTCDate()+'/'+(d.getUTCMonth()+1)+' kl. '+String(d.getUTCHours()).padStart(2,'0')},pos=p=>kom(Math.abs(p[0]).toFixed(1))+'° N '+kom(Math.abs(p[1]).toFixed(1))+'° V';
+ const gust=(la,lo,t)=>{const a=w6At(la,lo,t);if(a&&a[2])return a[2];const b=hrAt(la,lo,t);return b&&b[2]?b[2]:null},B=[];
+ for(let d=0;d<3&&d<days.length;d++){const x=days[d],h0=d*24,h1=Math.min(ETA,h0+24),p1=at(opt,h1),m=at(opt,h0+12);let gm=0,smin=99,smax=0;const dirs=[];
+  for(let h=h0;h<=h1;h+=3){const p=at(opt,h),W=wind(p[0],p[1],T0+h*36e5),sp=Math.hypot(W[0],W[1]),g=gust(p[0],p[1],T0+h*36e5);smin=Math.min(smin,sp);smax=Math.max(smax,sp);dirs.push(nrm(Math.atan2(-W[0],-W[1])/R));if(g)gm=Math.max(gm,g)}
+  if(!gm&&x.gust)gm=x.gust;const W=wind(m[0],m[1],T0+(h0+12)*36e5),C=cur(m[0],m[1]),cv=Math.hypot(C[0],C[1]),cd=nrm(Math.atan2(C[0],C[1])/R);
+  const cg=d==0?Math.round(c24):x.cog,hd=d==0?Math.round(h24):Math.round(solve(cg,W,m[0],m[1])[1]),k1=KOMP(dirs[0]),k2=KOMP(dirs[dirs.length-1]),o={fra:lt(T0+h0*36e5),til:lt(T0+h1*36e5),cog:cg,run:x.run,gust:gm?Math.round(gm):null,cross:!!(x.cross||x.xs<=0.88),xs:x.xs,L:[]},XX=o.cross;
+  o.L.push('Vind: '+k1+' '+Math.round(smin)+(Math.round(smax)>Math.round(smin)?'–'+Math.round(smax):'')+' kn'+(k1==k2?'':', drejer til '+k2)+(gm?'. Stød op til '+Math.round(gm)+' kn':'')+'.');
+  if(x.sw)o.L.push('Sø: dønning '+kom(x.sw[0].toFixed(1))+' m fra '+KOMP(x.sw[1])+', vindsø '+kom(x.ww[0].toFixed(1))+' m fra '+KOMP(x.ww[1])+(x.s2?', anden dønning '+kom(x.s2[0].toFixed(1))+' m fra '+KOMP(x.s2[1]):'')+(x.tot?' (i alt ca. '+kom(x.tot.toFixed(1))+' m)':'')+'.'+(x.cross?' Krydssø'+(x.s2?' fra tre retninger':'')+': båden er svær at styre'+(x.xs<1?', og appen regner med '+Math.round((1-x.xs)*100)+' % lavere rofart':'')+'. Roligste kurs ca. '+x.sc+'°.':x.xs<=0.88?' Krydssø'+(x.s2?' fra flere retninger':'')+': appen regner med '+Math.round((1-x.xs)*100)+' % lavere rofart.':x.xs<1?' Søen er stadig lidt urolig ('+Math.round((1-x.xs)*100)+' % lavere rofart).':' Ingen krydssø.'));
+  o.L.push('Strøm: '+(cv<0.08?'ubetydelig':kom(cv.toFixed(1))+' kn mod '+KOMP(cd))+'.');
+  o.L.push('Kurs: '+cg+'° over grund'+(d==0&&c2?', efter 12 timer '+c2+'°':'')+'. Styr efter GPS-kursen. Forventet '+x.run+' sømil til '+pos(p1)+'.');
+  const us=[];if(x.e)us.push('ensemblet giver '+Math.round(x.e[0])+'–'+Math.round(x.e[2])+' kn, retning ±'+Math.round(x.e[3])+'°');if(x.m)us.push('ECMWF, GFS og ICON er '+x.m.lab+(x.m.lab!='enige'?' (forskel '+kom(x.m.sp)+' kn)':''));if(us.length)o.L.push('Sikkerhed: '+us.join('; ')+'.');
+  const v=[];if(XX&&gm>=28)v.push('Hårdt døgn: sikr alt på dæk, og drej af efter søen frem for at holde kursen på graden.');else if(XX)v.push('Hold vindsøen skråt agterfra, og accepter 5–10° ved siden af kursen, hvis det giver en roligere båd.');else if(gm>=30)v.push('Frisk medvind med kraftige stød: god fart, men sikr alt på dæk.');else v.push('Søen er mere regelmæssig: godt døgn til at hente distance.');
+  const ang=Math.abs(((x.wd+180-cg+540)%360)-180);if(x.ws>=10&&ang>110)v.push('Modvind på ruten: forvent lav fart, hav paraankeret klar.');o.L.push('Vurdering: '+v.join(' '));
+  const vh=x.run/24,rd_=[],pa=[];
+  if(XX){rd_.push('Kortere vagter ved årerne og hyppigere skift ved roret, for det er styringen, der slider.');rd_.push('Spis og drik før hvert vagtskifte, også når appetitten mangler.');if(gm>=28)rd_.push('Livline på hele tiden, luger lukket, alt løst surret.');rd_.push('Mål på GPS-kursen, ikke på kompasset: det er kursen over grund, der tæller.')}
+  else{rd_.push('Brug den mere regelmæssige sø til lange, jævne stræk.');rd_.push('Få tørret tøj, ladet batterier og set efter gnavesår og blærer, mens båden ligger roligere.');if(gm>=28)rd_.push('Stødene er stadig kraftige: livline på om natten.')}
+  o.L.push('Gode råd: '+rd_.join(' '));
+  if(XX){pa.push('Drivankeret er et godt valg, når båden ikke kan styres. Kræfter brugt uden fremdrift kommer ikke igen, og udhvilede roere henter mere, når søen lægger sig.');pa.push('Tommelfingerregel: går farten over grund under ca. 1 kn, eller driver I mere end 20° nord for kursen trods fuld indsats, så hvil.');pa.push('En time for anker koster ca. '+kom(vh.toFixed(1))+' sømil i dette døgn. Skipper afgør det; I kan mærke søen, det kan appen ikke.')}
+  else pa.push('Der er ikke brug for drivanker efter prognosen. En times fælles pause koster ca. '+kom(vh.toFixed(1))+' sømil; hold hellere båden i gang med to ved årerne og lad de andre sove ordentligt.');
+  o.L.push('Pause og drivanker: '+pa.join(' '));B.push(o)}
+ if(!B.length)return null;const tot=B.reduce((a,b)=>a+b.run,0),e=at(opt,Math.min(ETA,72)),hard=B.reduce((p,b)=>((b.gust||0)+(b.cross?10:0))>((p.gust||0)+(p.cross?10:0))?b:p),lastX=B.map(b=>b.cross).lastIndexOf(true),S=[];
+ S.push('De næste 72 timer: ca. '+tot+' sømil til '+pos(e)+', kurs '+[...new Set(B.map(b=>b.cog+'°'))].join(' → ')+' over grund.');
+ if(lastX>=0)S.push(lastX<B.length-1?'Krydssøen varer til '+B[lastX].til+'; derefter ventes søen mere regelmæssig.':'Krydssøen ser ud til at vare hele perioden.');else S.push('Ingen krydssø i perioden.');
+ if(hard.gust)S.push('Hårdest: '+hard.fra+' til '+hard.til+' med stød op til '+hard.gust+' kn.');
+ if(SOG<0.8)S.push('Båden ligger stille nu; distancerne forudsætter, at der ros hele perioden.');
+ const done=2558.1-DTF,M=[],still=fleet.boats.filter(b=>b[0]!=ME&&b[3]<0.8).length,fo_=fleet.boats.filter(b=>FOURS[b[0]]).sort((a,b)=>a[5]-b[5]),ri_=fo_.findIndex(b=>b[0]==ME);
+ M.push('I har roet '+Math.round(done)+' sømil, '+Math.round(done/2558.1*100)+' % af vejen til Antigua.');
+ if(SOG<0.8)M.push('At ligge for anker i den sø er klogt sømandskab, ikke tabt tid'+(still?': '+still+' andre både ligger også stille lige nu.':'.'));
+ if(lastX>=0&&lastX<B.length-1)M.push('Det værste er snart overstået: fra '+B[lastX].til+' kommer bølgerne fra én retning, og døgndistancen ventes at stige fra '+B[0].run+' til '+B[B.length-1].run+' sømil.');
+ if(ri_>0){const a=fo_[ri_-1],gap=DTF-a[5];if(gap<40)M.push(FOURS[a[0]]+' ligger kun '+kom(gap.toFixed(0))+' sømil foran.')}
+ M.push('Vinden er med jer hele perioden. Et vagtskifte ad gangen.');
+ return{sum:S.join(' '),mot:M.join(' '),b:B}})();
 const un=days.filter(x=>x.m&&x.m.lab!='enige');
 // 6-timers blokke de naeste 48 timer langs ruten
 const h6=[];if(HR)for(let i=0;i<HT.length;i++){const h=(HT[i]-T0)/36e5;if(h<-6||h>48)continue;const hm=Math.max(0,h+3),p=at(opt,hm),q=hrAt(p[0],p[1],Math.min(HT[HT.length-1],Math.max(HT[0],T0+hm*36e5)));if(!q)continue;
  const bc=Math.round(hm<12?c24:hm<24?(c2||c24):leg(p[0],p[1],...at(opt,hm+6))[1]);
- h6.push({hdg:Math.round(solve(bc,[q[0],q[1]],p[0],p[1])[1]),t:HR.t[i],ws:r1(Math.hypot(q[0],q[1])),wd:Math.round(nrm(Math.atan2(-q[0],-q[1])/R)),g:Math.round(q[2]),cog:Math.round(hm<12?c24:hm<24?(c2||c24):leg(p[0],p[1],...at(opt,hm+6))[1])})}
+ h6.push({t:HR.t[i],ws:r1(Math.hypot(q[0],q[1])),wd:Math.round(nrm(Math.atan2(-q[0],-q[1])/R)),g:Math.round(q[2]),cog:Math.round(hm<12?c24:hm<24?(c2||c24):leg(p[0],p[1],...at(opt,hm+6))[1])})}
 // feltets doegndistance mod maal, fra gemte positioner
 const fh=(st.fh||[]).filter(e=>T0-Date.parse(e[0])<31*36e5&&e[0]!=fleet.t),nowD={};fleet.boats.forEach(b=>nowD[b[0]]=b[5]);let f24=null,my24=null;
 {const tg=T0-864e5,e=fh.slice().sort((a,b)=>Math.abs(Date.parse(a[0])-tg)-Math.abs(Date.parse(b[0])-tg))[0];if(e&&Math.abs(Date.parse(e[0])-tg)<4.1*36e5){const hh=(T0-Date.parse(e[0]))/36e5;f24=fleet.boats.filter(b=>e[1][b[0]]!=null).map(b=>[b[0],r1((e[1][b[0]]-b[5])*24/hh)]).sort((a,b)=>b[1]-a[1]);const m=f24.find(x=>x[0]==ME);my24=m?m[1]:null}}
@@ -126,21 +245,49 @@ const why=[];const dlat=w72[0]-LAT;
 why.push('Næste 72 timer går ruten '+(dlat<-0.4?'mod sydvest':dlat>0.4?'mod nordvest':'næsten stik vest')+' til '+fmt(w72)+'.');
 if(days[0])why.push('Vind på ruten: '+days.slice(0,4).map(x=>dn(x)+' '+KOMP(x.wd)+' '+x.ws+' kn').join(' · ')+'.');
 if(0)why.push('Beregnet ankomst om '+dd(ETA)+' (direkte linje: '+dd(direct.t)+(south.t<2400?', sydlig standardrute: '+dd(south.t):'')+').');
-if(band)why.push('De første 12 timer giver alle kurser mellem '+band[0]+'° og '+band[1]+'° samme ankomst inden for 2 timer. Rådet følger bådens egen kurs, så længe den ligger i båndet.');
+if(band)why.push('Det er usikkert, hvor hårdt vinden skubber båden, så appen regner med 5, 6,5 og 9 % af vindfarten og vælger kursen med det mindste værste tidstab. Den skifter kun fra forrige råd, når gevinsten er større end usikkerheden mellem scenarierne.');
 if(c2)why.push('Efter '+new Date(T0+432e5).toISOString().slice(11,16)+' UTC betaler det sig at dreje til '+c2+'° (bånd '+band2[0]+'–'+band2[1]+'°), når vinden er drejet.');
-if(hold!==null&&hold>2)why.push('Bådens nuværende kurs '+Math.round(COG)+'° koster ca. '+Math.round(hold)+' timer, hvis den holdes i 12 timer mere.');
-if(paceH)why.push('Ankomst: modellen siger '+new Date(T0+ETA*36e5).toISOString().slice(5,10).split('-').reverse().join('/')+', men med tempoet siden start ('+String(r2(vmg0)).replace('.',',')+' kn mod mål) bliver det '+new Date(T0+paceH*36e5).toISOString().slice(5,10).split('-').reverse().join('/')+'. Regn med et sted imellem.');
+if(hold!==null&&hold>1)why.push('Bådens nuværende kurs '+Math.round(COG)+'° koster ca. '+Math.round(hold)+' timer, hvis den holdes i 12 timer mere.');
+if(seaAdj)why.push('Krydssø: kursen er trukket fra '+seaAdj.from+'° til '+seaAdj.to+'°, den roligste kurs med vindsøen skråt agterfra. Det koster ca. '+String(seaAdj.cost).replace('.',',')+' t.');
+if(paceH)why.push('Ankomst: modellen siger '+new Date(T0+ETA*36e5).toISOString().slice(5,10).split('-').reverse().join('/')+', men med tempoet siden start ('+String(r2(vmg0)).replace('.',',')+' kn mod mål) bliver det '+new Date(T0+paceH*36e5).toISOString().slice(5,10).split('-').reverse().join('/')+'. Den sene dato er den mest sandsynlige: modellen har hidtil regnet båden for hurtig, og efter prognosens 9 døgn bygger den på gennemsnitsvejr.');
 if(my24!=null)why.push('Seneste døgn: '+String(my24).replace('.',',')+' sømil mod mål, nr. '+(f24.filter(x=>FOURS[x[0]]).findIndex(x=>x[0]==ME)+1)+' af '+f24.filter(x=>FOURS[x[0]]).length+' firere.');
 if(rank.sSouth&&rank.nSouth>=3)why.push('Firerne længere mod syd ror '+String(rank.sSouth).replace('.',',')+' kn i snit mod jeres '+String(SOG).replace('.',',')+' kn (de hurtigste hold ligger også der).');
-const s0=sj&&sj.boat,cb=cur(LAT,LON);
+TC=T0;const s0=sj&&sj.boat,cb=cur(LAT,LON);
 if(mod)why.push(un.length?'Vejrmodellerne (ECMWF, GFS, ICON) er ikke helt enige '+un.map(dn).join(', ')+': forskel op til '+String(Math.max(...un.map(x=>x.m.sp))).replace('.',',')+' kn. Ankomsttiden er usikker, kursen er mindre følsom.':'Vejrmodellerne ECMWF, GFS og ICON er enige om vinden på ruten.');
-const out={gen:new Date().toISOString(),fix:{t:fleet.t,lat:LAT,lon:LON,sog:SOG,cog:COG,dtf:DTF},r:r2(Rw),
- advice:{sens,imp,hdg2:h2,band,band2,cog2:c2,turn:new Date(T0+432e5).toISOString(),wp12:[r2(w12[0]),r2(w12[1])],cog:Math.round(c24),hdg:Math.round(h24),komp:KOMP(c24),wp24:[r2(w24[0]),r2(w24[1])],wp72:[r2(w72[0]),r2(w72[1])],run24:Math.round(d24),why,warn},
- eta:{pace:paceH?r1(paceH):null,paceDate:paceH?new Date(T0+paceH*36e5).toISOString():null,vmg0:r2(vmg0),range,opt:r1(ETA),direct:r1(direct.t),south:south.t<2400?r1(south.t):null,hold,date:new Date(T0+ETA*36e5).toISOString()},
+if(stab&&!stab.same)why.push(stab.keep?'Appen beholder forrige kurs '+stab.prev+'°: '+stab.best+'° ville i snit give '+String(stab.gain).replace('.',',')+' t over '+stab.n+' scenarier, men usikkerheden er '+String(stab.unc).replace('.',',')+' t.':'Appen skifter fra '+stab.prev+'° til '+stab.best+'°: gevinsten er '+String(stab.gain).replace('.',',')+' t i snit over '+stab.n+' scenarier, usikkerheden '+String(stab.unc).replace('.',',')+' t.');
+if(conf)why.push('ECMWF-ensemblet ('+(conf.n||51)+' kørsler) giver '+String(conf.p[0]).replace('.',',')+'–'+String(conf.p[2]).replace('.',',')+' kn ved båden det næste døgn, retning ±'+conf.spread+'°. Kursens sikkerhed er '+conf.lab+': i det værste af de fire yderscenarier koster den valgte kurs '+String(conf.loss).replace('.',',')+' t mod den bedste'+(conf.alt.length?' (som da er '+conf.alt.join('° eller ')+'°).':'.'));
+{const xs=days.filter(x=>x.xs<1);if(xs.length)why.push('Krydssø bremser roningen: appen regner med '+xs.map(x=>dn(x)+' '+Math.round((1-x.xs)*100)+' %').join(', ')+' lavere rofart. Tallet er et skøn og rettes efter, hvad båden faktisk gør.')}
+if(CD0)why.push('Havstrømmen regnes nu som døgnmiddel i et net langs ruten, ikke fire øjebliksværdier.');
+// status og de naeste 72 timer i kort form til boksen oeverst
+if(t72){const kom=v=>String(v).replace('.',','),done=2558.1-DTF,ST=[],NX=[],B=t72.b,dnm=['I dag','I morgen','I overmorgen'];
+ ST.push(Math.round(DTF)+' sømil til Antigua, '+Math.round(done)+' roet ('+Math.round(done/2558.1*100)+' %). Nr. '+rank.four+' af '+rank.fours+' firere'+(rank.ahead&&rank.ahead[1]<60?'; '+rank.ahead[0]+' ligger '+kom(Math.round(rank.ahead[1]))+' sømil foran.':'.'));
+ let still=0;for(let i=ver.length-1;i>=0&&ver[i][3]<0.8;i--)still+=ver[i][1];const others=fleet.boats.filter(b=>b[0]!=ME&&b[3]<0.8).length;
+ if(SOG<0.8)ST.push('Båden lå stille ved seneste position (kl. '+String(new Date(T0+36e5).getUTCHours()).padStart(2,'0')+'.00 dansk tid)'+(still>=3?' og havde gjort det i ca. '+Math.round(still)+' timer':'')+'. Det er det rigtige valg i en sø, der ikke kan styres i'+(others?'; '+others+' andre både gør det samme.':'.'));
+ else ST.push('Seneste 4 timer: '+kom(SOG)+' kn på kurs '+Math.round(COG)+'° over grund'+(vnow&&vnow[4]!=null?' (rådet var '+vnow[4]+'°).':'.'));
+ if(my24!=null)ST.push('Seneste døgn: '+kom(my24)+' sømil tættere på mål.');
+ ST.push('Kurs nu: '+Math.round(c24)+'° over grund på GPS\'en'+(band?', interval '+band[0]+'–'+band[1]+'°.':'.'));
+ B.forEach((b,i)=>{const x=days[i],sea=x.tot?kom(x.tot.toFixed(1))+' m sø':(x.sw?kom(x.sw[0].toFixed(1))+' m dønning':''),w=KOMP(x.wd)+' '+x.ws+' kn'+(b.gust?', stød '+b.gust:'');
+  const txt=b.cross?(i==0?'Svær sø fra flere retninger':'Stadig krydssø')+' ('+sea+'), '+w+'. Ventet '+b.run+' sømil. '+(i==0||!B[i-1].cross?'Styringen er det hårde: korte vagter, og hvil hellere end at slide uden fremdrift.':'Samme opskrift som døgnet før.'):'Søen bliver regelmæssig ('+sea+'), '+w+'. Ventet '+b.run+' sømil. Her er der fart at hente.';
+  NX.push(dnm[i]+' ('+b.fra.replace(/ kl\. \d+$/,'')+'): '+txt)});
+ const hardN=B.filter(b=>b.cross).length,tot=B.reduce((a,b)=>a+b.run,0);
+ t72.st=ST;t72.nx=NX;t72.bl=(hardN==0?'Tre døgn med brugbar sø. ':hardN==B.length?'Tre hårde døgn i træk. ':hardN+(hardN==1?' hårdt døgn':' hårde døgn')+', derefter bedre. ')+'I alt ca. '+tot+' sømil på 72 timer'+(hardN&&hardN<B.length?'; gem kræfterne til '+B[hardN].fra.replace(/ kl\. \d+$/,'').replace(/ \d+\/\d+$/,'dag')+', hvor de giver mest.':'.');delete t72.mot}
+// sydposition: oplysning, ikke et maal
+const syd=(()=>{const kom=v=>String(v).replace('.',','),f4=fleet.boats.filter(b=>FOURS[b[0]]).sort((a,b)=>a[5]-b[5]).slice(0,4).map(b=>b[1]),nN=fleet.boats.filter(b=>FOURS[b[0]]&&b[1]>LAT).length,P=[];
+ P.push('I ligger på '+kom(LAT.toFixed(1))+'° N'+(nN<=2?' som '+(nN==0?'den nordligste':nN==1?'den næstnordligste':'den tredjenordligste')+' firer':'')+'; de fire forreste firere ligger på '+kom(Math.min(...f4).toFixed(1))+'–'+kom(Math.max(...f4).toFixed(1))+'° N.');
+ let h22=null;for(let i=1;i<opt.length;i++)if(opt[i-1][0]>22&&opt[i][0]<=22){const a=opt[i-1],b=opt[i];h22=a[2]+(b[2]-a[2])*(a[0]-22)/(a[0]-b[0]);break}
+ if(LAT>22&&h22!=null){const d=new Date(T0+h22*36e5);P.push('Den anbefalede rute når 22° N omkring '+d.getUTCDate()+'/'+(d.getUTCMonth()+1)+'.')}
+ if(turnS!=null)P.push('At holde 12° sydligere i de næste 12 timer koster ca. '+kom(turnS)+' t'+(turnS>=3?', fordi det er på tværs af vind og sø.':'.'));
+ const e=days.find((x,i)=>i>0&&x.wd<=92);if(e&&days[0].wd>100)P.push('Fra '+dn(e)+' ventes vinden på ruten fra '+KOMP(e.wd)+'; da skubber den selv båden mod sydvest, og sydkurs bliver billig.');
+ return P.join(' ')})();
+const mt=f=>{try{const m=fs.statSync(f).mtime.toISOString();return process.env.HENTET||m}catch(e){return null}};
+const out={got:{wx:mt('wx.json'),mod:mt('mod.json'),hr:mt('hr.json'),sea:mt('sea.json'),wx6:T6.length?mt('wx6.json'):null,cur:CD0?mt('cur.json'):null,ens:ENS?mt('ens.json'):null,wav:TW.length?mt('wav.json'):null},src:process.env.SRC||null,hentet:process.env.HENTET||null,gen:new Date().toISOString(),fix:{t:fleet.t,lat:LAT,lon:LON,sog:SOG,cog:COG,dtf:DTF},r:r2(Rw),
+ advice:{syd,fine,seaAdj,t72,stab,conf,sens,imp,band,band2,cog2:c2,turn:new Date(T0+432e5).toISOString(),wp12:[r2(w12[0]),r2(w12[1])],cog:Math.round(c24),komp:KOMP(c24),wp24:[r2(w24[0]),r2(w24[1])],wp72:[r2(w72[0]),r2(w72[1])],run24:Math.round(d24),why,warn},
+ eta:{pace:paceH?r1(paceH):null,paceDate:paceH?new Date(T0+paceH*36e5).toISOString():null,vmg0:r2(vmg0),range,rsrc,opt:r1(ETA),direct:r1(direct.t),south:south.t<2400?r1(south.t):null,hold,date:new Date(T0+ETA*36e5).toISOString()},
+ ver:{rows:(ver.sort((x,y)=>x[0]<y[0]?-1:1),ver.slice(-12)),sum:(()=>{const a=ver.filter(v=>v[6]!=null&&v[7]!=null);if(!a.length)return null;const m=i=>r2(a.reduce((s,v)=>s+Math.abs(v[i]-v[3]),0)/a.length);return{n:a.length,ny:m(6),gl:m(7)}})()},
  h6, route:opt,alts:{direct:direct.tr,south:south.tr},days,rank,north:Object.assign(north,{slope:SL}),
  sea:s0?{wh:s0[0],wdir:s0[1],wp:s0[2],cv:r2(Math.hypot(cb[0],cb[1])),cd:Math.round(nrm(Math.atan2(cb[0],cb[1])/R)),cur:CP,ant:sj.ant||null}:null,
  wx:{t:ND?wx[0].daily.time:[],p:wx.map(p=>[r1(p.latitude),r1(p.longitude),p.daily.wind_speed_10m_mean,p.daily.wind_direction_10m_dominant])},
  fleet:fleet.boats,track:((st.track||[]).filter(p=>p[2]!=fleet.t).concat([[LAT,LON,fleet.t]])).slice(-400)};
-fs.writeFileSync('data.json',JSON.stringify(out));fs.writeFileSync('state.json',JSON.stringify({fh,t:fleet.t,r:out.r,track:out.track,last:out.advice}));
-const ch=st.last?' (før: '+st.last.cog+'°)':'';
-console.log('RÅD '+fleet.t.slice(5,16).replace('T',' ')+' UTC: styr '+out.advice.cog+'° '+out.advice.komp+ch+(c2?', efter '+out.advice.turn.slice(11,16)+' UTC '+c2+'°':'')+' (stævn ca. '+out.advice.hdg+'°)'+(imp?', kursens betydning '+imp.lab+(imp.h24>=1?': 12–24° ved siden af i et døgn koster ca. '+Math.round(imp.h24)+' t':''):'')+'. '+Math.round(DTF)+' nm til mål, ankomst '+out.eta.date.slice(5,10)+(paceH?' til '+out.eta.paceDate.slice(5,10):'')+'. Nr. '+rank.four+' af '+rank.fours+' firere.'+(warn.length?' OBS: '+warn[0]:'')+(north.alert?' '+north.txt:''));
+fs.writeFileSync('data.json',JSON.stringify(out));fs.writeFileSync('state.json',JSON.stringify({obs:((st.obs||[]).filter(o=>o[0]!=fleet.t).concat([[fleet.t,SOG,COG,r1(Wn[0]),r1(Wn[1])]])).slice(-200),fh,t:fleet.t,r:out.r,track:out.track,last:out.advice,ver,exp:{t:fleet.t,cog:out.advice.cog,v:(TC=T0,r2(solve(out.advice.cog,wind(LAT,LON,T0+2*36e5),LAT,LON)[0]))}}));
+const ch=PV!=null&&out.advice.cog===PV?' (uændret)':stab&&(stab.same||stab.keep)&&PV!=null?' (før: '+PV+'°)':stab&&!stab.same?(stab.keep?' (beholder forrige kurs: '+stab.best+'° ville give '+String(stab.gain).replace('.',',')+' t, usikkerheden er '+String(stab.unc).replace('.',',')+' t)':' (før: '+stab.prev+'°; skifter, fordi gevinsten '+String(stab.gain).replace('.',',')+' t er større end usikkerheden '+String(stab.unc).replace('.',',')+' t)'):st.last?' (uændret)':'';
+console.log('RÅD '+fleet.t.slice(5,16).replace('T',' ')+' UTC: styr '+out.advice.cog+'° '+out.advice.komp+' over grund på GPS\'en'+ch+(c2?', efter '+out.advice.turn.slice(11,16)+' UTC '+c2+'°':'')+(band?' (interval '+band[0]+'–'+band[1]+'°)':'')+(seaAdj?', trukket '+Math.abs(seaAdj.to-seaAdj.from)+'° mod den roligste kurs i krydssøen':'')+(imp?', kursens betydning '+imp.lab+(imp.h24>=1?': 12–24° ved siden af i et døgn koster ca. '+Math.round(imp.h24)+' t':''):'')+'. '+Math.round(DTF)+' nm til mål, ankomst mest sandsynligt omkring '+(paceH?out.eta.paceDate.slice(5,10)+' (modellen siger '+out.eta.date.slice(5,10)+', men den har hidtil været for hurtig)':out.eta.date.slice(5,10))+'. Nr. '+rank.four+' af '+rank.fours+' firere.'+(SOG<0.8?' Båden ligger stille ('+String(SOG).replace('.',',')+' kn); rådet gælder, når den ror igen.':'')+(vnow&&vnow[6]!=null?' Efterprøvning: båden gik '+vnow[2]+'° med '+String(vnow[3]).replace('.',',')+' kn; modellen ventede '+String(vnow[6]).replace('.',',')+' kn på den kurs.':'')+(warn.length?' OBS: '+warn[0]:'')+(north.alert?' '+north.txt:''));
