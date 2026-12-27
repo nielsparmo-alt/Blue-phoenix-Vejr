@@ -3,6 +3,7 @@
 // Koeres af GitHub Actions. API-noeglen kommer fra hemmeligheden OPENMETEO_KEY og skrives aldrig ud.
 const fs = require('fs'), { execSync } = require('child_process');
 const KEY = (process.env.OPENMETEO_KEY || '').trim(), ME = 26;
+const NOW = new Date().toISOString(); // samme hentetidspunkt stemples i alle filer fra denne koersel
 const RACE = 'https://yb.tl/API3/Race/wtrotlprhu26/GetPositions?n=1';
 
 async function get(url, name) {
@@ -36,7 +37,7 @@ const rm = f => { try { fs.unlinkSync(f); } catch (e) {} };
   // 2. adresser fra motoren
   const urls = {};
   execSync('node engine.js urls', { encoding: 'utf8' }).split('\n').forEach(l => { const m = l.match(/^(\w+)\s+(https:\S+)/); if (m) urls[m[1]] = m[2]; });
-  const status = { hentet: new Date().toISOString(), t: me.positions[0].gpsAt, noegle: !!KEY, fejl: [] };
+  const status = { hentet: NOW, t: me.positions[0].gpsAt, noegle: !!KEY, fejl: [] };
 
   // 3. WX (skal lykkes)
   { const j = arr(await get(withKey(urls.WX), 'WX')), q = req(urls.WX), t = j[0].daily.time;
@@ -110,6 +111,8 @@ const rm = f => { try { fs.unlinkSync(f); } catch (e) {} };
     fs.writeFileSync('ens.json', JSON.stringify({ t: d, n: nm, p }));
   } catch (e) { rm('ens.json'); status.fejl.push(e.message); }
 
+  // 6. stempl alle filer med samme "hentet", saa man kan se, at de hoerer til samme koersel
+  for (const f of ['fleet', 'wx', 'mod', 'hr', 'sea', 'wx6', 'cur', 'ens']) { try { const j = JSON.parse(fs.readFileSync(f + '.json', 'utf8')); fs.writeFileSync(f + '.json', JSON.stringify({ hentet: NOW, ...j })); } catch (e) {} }
   fs.writeFileSync('status.json', JSON.stringify(status));
   console.log('OK', status.t, status.fejl.length ? 'mangler: ' + status.fejl.join(' | ') : '');
 })().catch(e => { console.error('FEJL', e.message); process.exit(1); });
