@@ -1,4 +1,5 @@
-// Henter tracker + vejr til Kursraad Blue Phoenix og skriver fleet.json, wx.json, mod.json, hr.json, sea.json.
+// Henter tracker + vejr til Kursraad Blue Phoenix og skriver fleet.json, wx.json, mod.json, hr.json, sea.json
+// samt de ekstra filer wx6.json (taet vindnet), cur.json (havstroem langs ruten) og ens.json (ECMWF-ensemble).
 // Koeres af GitHub Actions. API-noeglen kommer fra hemmeligheden OPENMETEO_KEY og skrives aldrig ud.
 const fs = require('fs'), { execSync } = require('child_process');
 const KEY = (process.env.OPENMETEO_KEY || '').trim(), ME = 26;
@@ -59,6 +60,55 @@ const rm = f => { try { fs.unlinkSync(f); } catch (e) {} };
       sw: { d: a.daily.time, h: col(a.daily, 'swell_wave_height_max', n), dir: col(a.daily, 'swell_wave_direction_dominant', n), per: col(a.daily, 'swell_wave_period_max', n), wwh: col(a.daily, 'wind_wave_height_max', n), wwd: col(a.daily, 'wind_wave_direction_dominant', n) },
       ant: { d: z.daily.time, h: col(z.daily, 'swell_wave_height_max', z.daily.time.length), dir: col(z.daily, 'swell_wave_direction_dominant', z.daily.time.length) } }));
   } catch (e) { rm('sea.json'); status.fejl.push(e.message); }
+
+
+  // 5. EKSTRA (kraever ikke aendringer i de gamle filer; maa gerne fejle)
+  const [, LAT, LON] = boats.find(b => b[0] == ME), R = Math.PI / 180, r2 = x => Math.round(x * 100) / 100;
+  const base = KEY ? 'customer-' : '';
+  const uniq = a => [...new Set(a)];
+  const vec = (sp, di) => { let e = 0, n = 0, k = 0; sp.forEach((s, i) => { if (s != null && di[i] != null) { e += s * Math.sin(di[i] * R); n += s * Math.cos(di[i] * R); k++; } }); return k ? [e / k, n / k, k] : null; };
+  const dirOf = (e, n) => Math.round(((Math.atan2(e, n) / R) % 360 + 360) % 360) % 360;
+  const byDay = time => { const d = {}; time.forEach((t, i) => (d[t.slice(0, 10)] = d[t.slice(0, 10)] || []).push(i)); return d; };
+
+  // 5a. wx6.json: taet vindnet (1 grad), 6-timers vaerdier, 7 doegn
+  try { const top = Math.max(21, Math.min(24, Math.ceil(LAT + 0.5)));
+    const las = [0, 1, 2, 3, 4, 5, 6].map(j => top - j), los = uniq(Array.from({ length: 13 }, (_, i) => Math.max(-62, Math.round(LON) - i)));
+    const pts = []; los.forEach(lo => las.forEach(la => pts.push([la, lo])));
+    const u = 'https://' + base + 'api.open-meteo.com/v1/forecast?latitude=' + pts.map(p => p[0]).join(',') + '&longitude=' + pts.map(p => p[1]).join(',') + '&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&temporal_resolution=hourly_6&wind_speed_unit=kn&forecast_days=7&timezone=UTC' + (KEY ? '&apikey=' + encodeURIComponent(KEY) : '');
+    const j = arr(await get(u, 'WX6')), t = j[0].hourly.time, n = t.length;
+    if (j.length != pts.length) throw new Error('WX6: forkert antal punkter');
+    fs.writeFileSync('wx6.json', JSON.stringify({ t, p: j.map((x, i) => [pts[i][0], pts[i][1], col(x.hourly, 'wind_speed_10m', n), col(x.hourly, 'wind_direction_10m', n), col(x.hourly, 'wind_gusts_10m', n)]) }));
+  } catch (e) { rm('wx6.json'); status.fejl.push(e.message); }
+
+  // 5b. cur.json: havstroem i en korridor langs ruten (0,5 grad), doegnmiddel pr. dag
+  try { const G = [17.05, -61.5], lo0 = Math.round(LON * 2) / 2, pts = [];
+    uniq(Array.from({ length: 21 }, (_, k) => Math.max(-61.5, lo0 - 0.5 * k))).forEach(lo => { const c = Math.round((LAT + (G[0] - LAT) * (lo - LON) / (G[1] - LON)) * 2) / 2; for (let m = -3; m <= 3; m++) pts.push([c + 0.5 * m, lo]); });
+    const u = 'https://' + base + 'marine-api.open-meteo.com/v1/marine?latitude=' + pts.map(p => p[0]).join(',') + '&longitude=' + pts.map(p => p[1]).join(',') + '&hourly=ocean_current_velocity,ocean_current_direction&forecast_days=10&timezone=UTC' + (KEY ? '&apikey=' + encodeURIComponent(KEY) : '');
+    const j = arr(await get(u, 'CUR')), days = byDay(j[0].hourly.time), d = Object.keys(days);
+    if (j.length != pts.length) throw new Error('CUR: forkert antal punkter');
+    fs.writeFileSync('cur.json', JSON.stringify({ d, p: j.map((x, i) => { const sp = [], di = [];
+      d.forEach(day => { const ix = days[day], m = vec(ix.map(q => x.hourly.ocean_current_velocity[q]), ix.map(q => x.hourly.ocean_current_direction[q]));
+        if (m && m[2] >= 6) { sp.push(r2(Math.hypot(m[0], m[1]))); di.push(dirOf(m[0], m[1])); } else { sp.push(null); di.push(null); } });
+      return [pts[i][0], pts[i][1], sp, di]; }) }));
+  } catch (e) { rm('cur.json'); status.fejl.push(e.message); }
+
+  // 5c. ens.json: ECMWF-ensemble (51 varianter) i de tre MOD-punkter, doegnvaerdier 10 doegn
+  try { const q = req(urls.MOD);
+    const u = 'https://' + base + 'ensemble-api.open-meteo.com/v1/ensemble?latitude=' + q.map(p => p[0]).join(',') + '&longitude=' + q.map(p => p[1]).join(',') + '&hourly=wind_speed_10m,wind_direction_10m&models=ecmwf_ifs025&temporal_resolution=hourly_6&wind_speed_unit=kn&forecast_days=10&timezone=UTC' + (KEY ? '&apikey=' + encodeURIComponent(KEY) : '');
+    const j = arr(await get(u, 'ENS')), days = byDay(j[0].hourly.time), d = Object.keys(days);
+    const pc = (a, f) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * f, l = Math.floor(i); return Math.round((s[l] + (s[Math.min(l + 1, s.length - 1)] - s[l]) * (i - l)) * 10) / 10; };
+    let nm = 0;
+    const p = j.map((x, i) => { const mem = Object.keys(x.hourly).filter(k => k.startsWith('wind_speed_10m')); nm = mem.length;
+      const o = [q[i][0], q[i][1], [], [], [], [], []];
+      d.forEach(day => { const ix = days[day], sp = [], uv = [];
+        mem.forEach(k => { const s = ix.map(z => x.hourly[k][z]), dd = ix.map(z => (x.hourly[k.replace('speed', 'direction')] || [])[z]), ok = s.filter(v => v != null), m = vec(s, dd);
+          if (ok.length >= 2 && m) { sp.push(ok.reduce((a, b) => a + b, 0) / ok.length); const h = Math.hypot(m[0], m[1]) || 1; uv.push([m[0] / h, m[1] / h]); } });
+        if (sp.length < 5) { for (let c = 2; c < 7; c++) o[c].push(null); return; }
+        const e = uv.reduce((a, b) => a + b[0], 0) / uv.length, n = uv.reduce((a, b) => a + b[1], 0) / uv.length, RR = Math.min(1, Math.hypot(e, n));
+        o[2].push(pc(sp, 0.1)); o[3].push(pc(sp, 0.5)); o[4].push(pc(sp, 0.9)); o[5].push(dirOf(e, n)); o[6].push(Math.round(Math.sqrt(-2 * Math.log(Math.max(RR, 1e-6))) / R)); });
+      return o; });
+    fs.writeFileSync('ens.json', JSON.stringify({ t: d, n: nm, p }));
+  } catch (e) { rm('ens.json'); status.fejl.push(e.message); }
 
   fs.writeFileSync('status.json', JSON.stringify(status));
   console.log('OK', status.t, status.fejl.length ? 'mangler: ' + status.fejl.join(' | ') : '');
