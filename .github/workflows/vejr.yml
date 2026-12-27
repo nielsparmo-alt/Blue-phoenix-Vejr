@@ -19,6 +19,14 @@ jobs:
         env:
           OPENMETEO_KEY: ${{ secrets.OPENMETEO_KEY }}
         run: node fetch.js
+      - name: Historik til analyse
+        continue-on-error: true
+        env:
+          OPENMETEO_KEY: ${{ secrets.OPENMETEO_KEY }}
+        run: node hist.js
+      - name: Laer baadtypen at kende
+        continue-on-error: true
+        run: node laer.js
       - name: Beregn raad
         continue-on-error: true
         run: |
