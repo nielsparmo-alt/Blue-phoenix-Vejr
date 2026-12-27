@@ -1,0 +1,43 @@
+name: Hent vejr og tracker, beregn raad
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: vejr
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Hent data
+        env:
+          OPENMETEO_KEY: ${{ secrets.OPENMETEO_KEY }}
+        run: node fetch.js
+      - name: Historik til analyse
+        continue-on-error: true
+        env:
+          OPENMETEO_KEY: ${{ secrets.OPENMETEO_KEY }}
+        run: node hist.js
+      - name: Laer baadtypen at kende
+        continue-on-error: true
+        run: node laer.js
+      - name: Beregn raad
+        continue-on-error: true
+        run: |
+          HENTET=$(node -p "require('./status.json').hentet")
+          SRC="GitHub (betalt Open-Meteo)" HENTET="$HENTET" node engine.js run
+      - name: Gem
+        run: |
+          git config user.name "vejr-bot"
+          git config user.email "vejr-bot@users.noreply.github.com"
+          git fetch origin main
+          git reset origin/main
+          git add -A -- '*.json'
+          git diff --cached --quiet || git commit -m "data $(date -u +%FT%RZ)"
+          git push origin HEAD:main
