@@ -23,6 +23,8 @@ jobs:
         run: |
           git config user.name "vejr-bot"
           git config user.email "vejr-bot@users.noreply.github.com"
+          git fetch origin main
+          git reset origin/main
           git add -A -- '*.json'
           git diff --cached --quiet || git commit -m "data $(date -u +%FT%RZ)"
-          git push
+          git push origin HEAD:main
