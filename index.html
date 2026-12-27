@@ -40,6 +40,14 @@ button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var
 ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);font-weight:500}
 #dtab{font-size:12.5px}#dtab th,#dtab td{padding-right:1px}#dtab .pill{padding:1px 6px;font-size:11px}#dtab tbody tr:focus-visible{outline:2px solid var(--route)}
 </style>
+<section id="cmps" style="border-left:4px solid var(--route)">
+<h2>Anbefalet kurs nu</h2>
+<div><small>Kurs over grund (GPS)</small><b id="cmpc" style="display:block;font:700 48px/1.05 var(--disp)">–</b><small id="cmpi"></small></div>
+<div style="overflow-x:auto;margin-top:12px"><table id="cmpt"><thead><tr><th>Kilde</th><th>Kurs</th><th>Interval</th><th>Kl.</th></tr></thead><tbody></tbody></table></div>
+<h3 style="margin:14px 0 4px;font-size:15px">Hvorfor er rådene forskellige?</h3>
+<ul id="cmpx" style="margin:0;padding-left:18px"></ul>
+<small id="cmpn"></small>
+</section>
 <section id="motb">
 <h2>Status</h2>
 <ul id="stl" style="margin:0 0 12px;padding-left:18px"></ul>
@@ -201,7 +209,11 @@ function draw(){
  if(hrs>9)$('age').append(' ',pill('Forældet data','cr'));
  const lt=iso=>new Date(iso).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'}).replace(':','.');
  $('cog').textContent=a.cog+'°'+(a.cog2?' → '+a.cog2+'°':'');$('civ').textContent=a.band?'interval '+a.band[0]+'–'+a.band[1]+'°':'';$('komp').textContent=a.cog2?'Drej kl. '+lt(a.turn)+' dansk tid.':'Retning '+a.komp+'. Intet drej anbefalet de næste 24 timer.';
- {const t=a.t72,box=$('t72');box.replaceChildren();$('t72s').textContent=t?t.sum:'Vurderingen kommer med næste beregning.';$('t72m').textContent=t&&t.bl?t.bl:'';$('motb').hidden=!(t&&t.st);for(const[id,a]of[['stl',t&&t.st],['nxl',t&&t.nx]]){const u=$(id);u.replaceChildren();(a||[]).forEach(l=>{const li=document.createElement('li');li.style.margin='3px 0';const k=l.indexOf('):');if(id=='nxl'&&k>0){const b=document.createElement('b');b.textContent=l.slice(0,k+2);li.append(b,l.slice(k+2))}else li.textContent=l;u.append(li)})}{const L=D.laer,G=L&&L.fast,F=L&&L.fri;$('lrs').hidden=!L;if(L){const tb=$('lrt').tBodies[0];tb.innerHTML='';const pm=(v,n)=>v==null?'–':'± '+dk(v,n),rw=(a,b,c,d)=>{const r=tb.insertRow();[a,b,c,d].forEach(v=>r.insertCell().textContent=v)};
+ {const t=a.t72,box=$('t72');box.replaceChildren();$('t72s').textContent=t?t.sum:'Vurderingen kommer med næste beregning.';$('t72m').textContent=t&&t.bl?t.bl:'';$('motb').hidden=!(t&&t.st);for(const[id,a]of[['stl',t&&t.st],['nxl',t&&t.nx]]){const u=$(id);u.replaceChildren();(a||[]).forEach(l=>{const li=document.createElement('li');li.style.margin='3px 0';const k=l.indexOf('):');if(id=='nxl'&&k>0){const b=document.createElement('b');b.textContent=l.slice(0,k+2);li.append(b,l.slice(k+2))}else li.textContent=l;u.append(li)})}{const c=D.cmp,a=D.advice;$('cmpc').textContent=a.cog+'°'+(a.cog2?' → '+a.cog2+'°':'');$('cmpi').textContent=a.band?'interval '+a.band[0]+'–'+a.band[1]+'°':'';const tb=$('cmpt').tBodies[0],ul=$('cmpx');tb.innerHTML='';ul.replaceChildren();const rw=(v,bold)=>{const r=tb.insertRow();v.forEach(x=>r.insertCell().textContent=x);if(bold)r.style.fontWeight='700'},dt=i=>{const d=new Date(i),o={timeZone:'Europe/Copenhagen'},sd=d.toLocaleDateString('da-DK',o)==new Date(D.fix.t).toLocaleDateString('da-DK',o);return(sd?'':d.toLocaleDateString('da-DK',{...o,day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('da-DK',{...o,hour:'2-digit',minute:'2-digit'})};
+rw(['Denne app',a.cog+'°',a.band?a.band[0]+'–'+a.band[1]+'°':'–',dt(D.fix.t)],true);
+if(c){c.src.forEach(s=>rw([s.navn,s.cog+'°',s.lo!=null?s.lo+'–'+s.hi+'°':'–',dt(s.laest||s.at)]));if(c.near)rw(['Nærmeste '+c.near[1]+' både',c.near[0]+'°','–',dt(D.fix.t)]);if(c.all)rw(['Alle '+c.all[1]+' både',c.all[0]+'°','–',dt(D.fix.t)]);
+(c.txt.length?c.txt:['De andre apps\' råd er ikke aflæst. Tabellen viser kun denne app og de andre bådes kurs.']).forEach(t=>{const li=document.createElement('li');li.style.margin='4px 0';const k=t.indexOf(' siger ');if(k>0){const b=document.createElement('b');b.textContent=t.slice(0,k);li.append(b,t.slice(k))}else li.textContent=t;ul.append(li)});
+$('cmpn').textContent='Kl. er dansk tid for aflæsningen. Bådenes kurs er trackerens kurs over de seneste 4 timer for de andre både, der bevæger sig (mindst 0,8 kn). De ror efter deres egne planer og ligger andre steder, så snittet er ikke et råd. De andre apps aflæses af kørslen; er en aflæsning over 30 timer gammel, vises den ikke.'}}{const L=D.laer,G=L&&L.fast,F=L&&L.fri;$('lrs').hidden=!L;if(L){const tb=$('lrt').tBodies[0];tb.innerHTML='';const pm=(v,n)=>v==null?'–':'± '+dk(v,n),rw=(a,b,c,d)=>{const r=tb.insertRow();[a,b,c,d].forEach(v=>r.insertCell().textContent=v)};
 $('lrh').textContent=L.brug?'Motoren regner nu med de målte tal.':'Motoren beholder sine egne tal indtil videre: '+((L.hvorfor||[]).join('; ')||'for få målinger')+'.';
 if(G){rw('Vindens skub',dk(G.K.v*100,1)+' %',pm(G.K.se*100,1),dk(L.motor.K*100,1)+' %');rw('Tab i krydssø',dk(G.x.v*100,0)+' %',pm(G.x.se*100,0),dk(L.motor.x*100,0)+' %');if(F&&F.a)rw('Strøm ift. prognose',dk(F.a.v,2),pm(F.a.se,2),'1,00');const me=G.rofart.find(b=>b.m==26);if(me)rw('Rofart, Blue Phoenix',dk(me.r,2)+' kn',pm(me.se,2),dk(D.r,2)+' kn');
 $('lrb').textContent='Rofart i rolig sø pr. båd: '+G.rofart.map(b=>(NAMES&&NAMES[b.m]||('nr. '+b.m))+' '+dk(b.r,2)+' kn').join(' · ')+'.'}else $('lrb').textContent='';
