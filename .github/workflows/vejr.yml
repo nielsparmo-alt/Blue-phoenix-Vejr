@@ -1,4 +1,4 @@
-name: Hent vejr og tracker
+name: Hent vejr og tracker, beregn raad
 on:
   schedule:
     - cron: '12,42 * * * *'
@@ -9,7 +9,7 @@ concurrency: vejr
 jobs:
   hent:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +19,11 @@ jobs:
         env:
           OPENMETEO_KEY: ${{ secrets.OPENMETEO_KEY }}
         run: node fetch.js
+      - name: Beregn raad
+        continue-on-error: true
+        run: |
+          HENTET=$(node -p "require('./status.json').hentet")
+          SRC="GitHub (betalt Open-Meteo)" HENTET="$HENTET" node engine.js run
       - name: Gem
         run: |
           git config user.name "vejr-bot"
@@ -27,4 +32,4 @@ jobs:
           git reset origin/main
           git add -A -- '*.json'
           git diff --cached --quiet || git commit -m "data $(date -u +%FT%RZ)"
-          git push origin HEAD:main
+          git push origin HEAD:main om
