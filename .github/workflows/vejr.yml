@@ -32,4 +32,4 @@ jobs:
           git reset origin/main
           git add -A -- '*.json'
           git diff --cached --quiet || git commit -m "data $(date -u +%FT%RZ)"
-          git push origin HEAD:main om
+          git push origin HEAD:main
