@@ -1,5 +1,6 @@
 // Henter tracker + vejr til Kursraad Blue Phoenix og skriver fleet.json, wx.json, mod.json, hr.json, sea.json
-// samt de ekstra filer wx6.json (taet vindnet), cur.json (havstroem langs ruten) og ens.json (ECMWF-ensemble).
+// samt de ekstra filer wx6.json (taet vindnet), cur.json (havstroem langs ruten), ens.json (ECMWF-ensemble)
+// og wav.json (boelger langs ruten).
 // Koeres af GitHub Actions. API-noeglen kommer fra hemmeligheden OPENMETEO_KEY og skrives aldrig ud.
 const fs = require('fs'), { execSync } = require('child_process');
 const KEY = (process.env.OPENMETEO_KEY || '').trim(), ME = 26;
@@ -111,8 +112,17 @@ const rm = f => { try { fs.unlinkSync(f); } catch (e) {} };
     fs.writeFileSync('ens.json', JSON.stringify({ t: d, n: nm, p }));
   } catch (e) { rm('ens.json'); status.fejl.push(e.message); }
 
+  // 5d. wav.json: boelger langs ruten (1 grad), hver 6. time i 8 doegn: samlet soe, doenning, sekundaer doenning og vindsoe
+  try { const G = [17.05, -61.5], pts = [], V = ['wave_height', 'wave_direction', 'wave_period', 'swell_wave_height', 'swell_wave_direction', 'swell_wave_period', 'secondary_swell_wave_height', 'secondary_swell_wave_direction', 'secondary_swell_wave_period', 'wind_wave_height', 'wind_wave_direction', 'wind_wave_period'];
+    uniq(Array.from({ length: 13 }, (_, k) => Math.max(-61, Math.round(LON) - k))).forEach(lo => { const c = Math.round((LAT + (G[0] - LAT) * (lo - LON) / (G[1] - LON)) * 2) / 2; for (let m = -1; m <= 1; m++) pts.push([c + m, lo]); });
+    const u = 'https://' + base + 'marine-api.open-meteo.com/v1/marine?latitude=' + pts.map(p => p[0]).join(',') + '&longitude=' + pts.map(p => p[1]).join(',') + '&hourly=' + V.join(',') + '&forecast_days=8&temporal_resolution=hourly_6&timezone=UTC' + (KEY ? '&apikey=' + encodeURIComponent(KEY) : '');
+    const j = arr(await get(u, 'WAV')), t = j[0].hourly.time, n = t.length;
+    if (j.length != pts.length) throw new Error('WAV: forkert antal punkter');
+    fs.writeFileSync('wav.json', JSON.stringify({ t, v: V, p: j.map((x, i) => [pts[i][0], pts[i][1], ...V.map(k => col(x.hourly, k, n))]) }));
+  } catch (e) { rm('wav.json'); status.fejl.push(e.message); }
+
   // 6. stempl alle filer med samme "hentet", saa man kan se, at de hoerer til samme koersel
-  for (const f of ['fleet', 'wx', 'mod', 'hr', 'sea', 'wx6', 'cur', 'ens']) { try { const j = JSON.parse(fs.readFileSync(f + '.json', 'utf8')); fs.writeFileSync(f + '.json', JSON.stringify({ hentet: NOW, ...j })); } catch (e) {} }
+  for (const f of ['fleet', 'wx', 'mod', 'hr', 'sea', 'wx6', 'cur', 'ens', 'wav']) { try { const j = JSON.parse(fs.readFileSync(f + '.json', 'utf8')); fs.writeFileSync(f + '.json', JSON.stringify({ hentet: NOW, ...j })); } catch (e) {} }
   fs.writeFileSync('status.json', JSON.stringify(status));
   console.log('OK', status.t, status.fejl.length ? 'mangler: ' + status.fejl.join(' | ') : '');
 })().catch(e => { console.error('FEJL', e.message); process.exit(1); });
