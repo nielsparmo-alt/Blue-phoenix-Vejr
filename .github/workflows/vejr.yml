@@ -23,6 +23,6 @@ jobs:
         run: |
           git config user.name "vejr-bot"
           git config user.email "vejr-bot@users.noreply.github.com"
-          git add -A fleet.json wx.json mod.json hr.json sea.json status.json
+          git add -A -- '*.json'
           git diff --cached --quiet || git commit -m "data $(date -u +%FT%RZ)"
           git push
