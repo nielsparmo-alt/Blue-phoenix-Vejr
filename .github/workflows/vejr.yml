@@ -1,0 +1,28 @@
+name: Hent vejr og tracker
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: vejr
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Hent data
+        env:
+          OPENMETEO_KEY: ${{ secrets.OPENMETEO_KEY }}
+        run: node fetch.js
+      - name: Gem
+        run: |
+          git config user.name "vejr-bot"
+          git config user.email "vejr-bot@users.noreply.github.com"
+          git add -A fleet.json wx.json mod.json hr.json sea.json status.json
+          git diff --cached --quiet || git commit -m "data $(date -u +%FT%RZ)"
+          git push
