@@ -75,12 +75,26 @@ else { if (G.n < 150) hvorfor.push('kun ' + G.n + ' rene maalinger (kraever 150)
   if (!(G.K.v >= 0.03 && G.K.v <= 0.10)) hvorfor.push('vindskubbet ' + G.K.v + ' ligger uden for 0,03-0,10');
   if (!hvorfor.length) brug = { K: G.K.v, x: Math.max(0, Math.min(0.35, G.x.v)) }; }
 
+// 4. foelger baadene vinden? COG = (1-beta)*oensket kurs + beta*medvindsretning. beta maales som haeldningen af COG mod
+//    medvindsretningen (vind over 12 kn, de seneste 6 doegn, en konstant pr. baad). Og: vindens skub paa tvaers af aksen mod maal.
+const sgn = (a, b) => ((a - b + 540) % 360) - 180, tmax = obs.length ? Math.max(...obs.map(o => o.t)) : 0;
+const betaFit = S => { const bs = [...new Set(S.map(o => o.m))], mu = {}; if (S.length < bs.length + 8) return null;
+  bs.forEach(m => { const q = S.filter(o => o.m == m); mu[m] = [mean(q.map(o => sgn(o.wd + 180, 265))), mean(q.map(o => sgn(o.cog, 265)))]; });
+  let sxy = 0, sxx = 0, sse = 0; for (const o of S) { const dx = sgn(o.wd + 180, 265) - mu[o.m][0], dy = sgn(o.cog, 265) - mu[o.m][1]; sxy += dx * dy; sxx += dx * dx; }
+  if (!(sxx > 0)) return null; const b = sxy / sxx; for (const o of S) { const dx = sgn(o.wd + 180, 265) - mu[o.m][0], dy = sgn(o.cog, 265) - mu[o.m][1]; sse += (dy - b * dx) ** 2; }
+  return { v: r2(b), se: r2(Math.sqrt(sse / Math.max(1, S.length - bs.length - 1) / sxx)), n: S.length }; };
+const recent = obs.filter(o => o.ws > 12 && o.t > tmax - 6 * 86400);
+const med = { alle: betaFit(recent), b26: betaFit(recent.filter(o => o.m == 26)) };
+const AX = 265, cmp = (spd, to) => [spd * Math.cos((to - AX) * R), spd * Math.sin((to - AX) * R)];
+const side = ols(obs.map(o => { const vx = cmp(o.v, o.cog)[1], wx = cmp(o.ws, o.wd + 180)[1], cx = o.cur == null ? 0 : cmp(o.cur, o.cd)[1]; return { y: vx, x: dum(o).concat([wx, cx]) }; }), nb + 2);
+const tvaers = side ? { K: { v: r3(side.beta[nb]), se: r3(side.se[nb]) }, a: { v: r2(side.beta[nb + 1]), se: r2(side.se[nb + 1]) } } : null;
 const spand = f => obs.length ? [r2(Math.min(...obs.map(f))), r2(Math.max(...obs.map(f)))] : null;
 fs.writeFileSync('laer.json', JSON.stringify({ hentet: NOW, hist: H.hentet, antal: { stykker: nAll, pauser: nPause, udenVejr: nNoWx, rene: obs.length },
   spand: { medvind: spand(o => o.tail), medstroem: spand(o => o.ctail), krydssoe: spand(o => o.s) },
   kor: { vind_krydssoe: corr(o => o.tail, o => o.s), vind_stroem: corr(o => o.tail, o => o.ctail) },
-  fri: F, fast: G, brug, hvorfor, motor: { K: 0.065, x: 0.35 }, obs }));
+  fri: F, fast: G, med, tvaers, brug, hvorfor, motor: { K: 0.065, x: 0.35 }, obs }));
 console.log('laer.json:', obs.length, 'rene maalinger af', nAll, '(pauser', nPause + ', uden vejr', nNoWx + ')');
 if (G) console.log('stroem 1:1 -> K', G.K.v, '+/-', G.K.se, '| krydssoe-tab', G.x.v, '+/-', G.x.se, '| rofart', G.rofart.map(b => b.m + ':' + b.r).join(' '), '| rms', G.rms);
 if (F) console.log('frit    -> K', F.K.v, '+/-', F.K.se, '| krydssoe-tab', F.x.v, '+/-', F.x.se, '| stroem a', F.a.v, '+/-', F.a.se);
+console.log('foelger vinden: alle', JSON.stringify(med.alle), '| baad 26', JSON.stringify(med.b26), '| skub paa tvaers', JSON.stringify(tvaers));
 console.log(brug ? 'motoren maa bruge: ' + JSON.stringify(brug) : 'motoren beholder sine tal: ' + hvorfor.join('; '));
