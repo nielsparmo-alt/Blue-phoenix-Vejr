@@ -54,6 +54,13 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <ul id="cmpx" style="margin:0;padding-left:18px"></ul>
 <small id="cmpn"></small>
 </section>
+<section id="efs" hidden>
+<h2>Kurs efter kræfter</h2>
+<p id="efh" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600"></p>
+<div style="overflow-x:auto"><table id="eft"><thead><tr><th>Indsats</th><th>Kurs</th><th>Sm/døgn</th><th>Koster</th></tr></thead><tbody></tbody></table></div>
+<p id="efp" class="mute"></p>
+<small id="efn"></small>
+</section>
 <section id="motb">
 <h2>Status</h2>
 <ul id="stl" style="margin:0 0 12px;padding-left:18px"></ul>
@@ -254,7 +261,11 @@ function draw(){
 rw(['Denne app',a.cog+'°',a.band?a.band[0]+'–'+a.band[1]+'°':'–',dt(D.fix.t)],true);
 if(c){c.src.forEach(s=>rw([s.navn,s.cog+'°'+(s.prev!=null?' (før '+s.prev+'°)':''),s.lo!=null?s.lo+'–'+s.hi+'°':'–',dt(s.laest||s.at)]));if(c.near)rw(['Nærmeste '+c.near[1]+' både',c.near[0]+'°','–',dt(D.fix.t)]);if(c.all)rw(['Alle '+c.all[1]+' både',c.all[0]+'°','–',dt(D.fix.t)]);
 (c.txt.length?c.txt:['De andre apps\' råd er ikke aflæst. Tabellen viser kun denne app og de andre bådes kurs.']).forEach(t=>{const li=document.createElement('li');li.style.margin='4px 0';const k=t.indexOf(' siger ');if(k>0){const b=document.createElement('b');b.textContent=t.slice(0,k);li.append(b,t.slice(k))}else li.textContent=t;ul.append(li)});
-$('cmpn').textContent='Kl. er dansk tid for aflæsningen. Bådenes kurs er trackerens kurs over de seneste 4 timer for de andre både, der bevæger sig (mindst 0,8 kn). De ror efter deres egne planer og ligger andre steder, så snittet er ikke et råd. De andre apps aflæses af kørslen; er en aflæsning over 30 timer gammel, vises den ikke.'}}{const L=D.laer,G=L&&L.fast,F=L&&L.fri;$('lrs').hidden=!L;if(L){const tb=$('lrt').tBodies[0];tb.innerHTML='';const pm=(v,n)=>v==null?'–':'± '+dk(v,n),rw=(a,b,c,d)=>{const r=tb.insertRow();[a,b,c,d].forEach(v=>r.insertCell().textContent=v)};
+$('cmpn').textContent='Kl. er dansk tid for aflæsningen. Bådenes kurs er trackerens kurs over de seneste 4 timer for de andre både, der bevæger sig (mindst 0,8 kn). De ror efter deres egne planer og ligger andre steder, så snittet er ikke et råd. De andre apps aflæses af kørslen; er en aflæsning over 30 timer gammel, vises den ikke.'}}{const E=D.advice.effort;$('efs').hidden=!E;if(E){const tb=$('eft').tBodies[0];tb.innerHTML='';const nm={to:'To roere',en:'Én roer',nu:'Seneste 4 t'},R=E.rows,g=k=>R.find(x=>x.k==k),en=g('en'),nu=g('nu'),to=g('to');
+R.forEach(x=>{const r=tb.insertRow();[nm[x.k]+(x.k=='to'?' (normal)':' ('+Math.round(x.f*100)+' %)'),x.cog==null?'kan ikke holde kurs':x.cog+'°',x.cog==null?'–':x.run,x.cog==null||x.dt==null?'–':x.k=='to'?'–':dk(Math.max(0,x.dt),1)+' t'].forEach(v=>r.insertCell().textContent=v);if(x.k=='nu')r.style.fontWeight='700'});
+const ref=nu&&nu.cog!=null?nu:en;$('efh').textContent=!ref||ref.cog==null?'':(nu&&nu.cog!=null?'De seneste 4 timer har båden roet ca. '+Math.round(nu.f*100)+' % af sit normale. ':'')+(ref.cog==E.cP?'Rådet på '+E.cP+'° gælder også ved den indsats.':'Ved den indsats er '+ref.cog+'° den bedste kurs, ikke '+E.cP+'°.'+(ref.hold!=null?' At holde '+E.cP+'° alligevel koster ca. '+dk(ref.hold,1)+' t ekstra på et døgn.':' '+E.cP+'° kan ikke holdes med de kræfter.'));
+$('efp').textContent=(en&&en.cog!=null?'Med én ved årerne i et døgn kommer båden ca. '+en.run+' sømil mod mål i stedet for '+(to?to.run:'–')+', og det koster ca. '+dk(Math.max(0,en.dt),1)+' t i mål. Sydligste kurs, der kan holdes med én roer: ca. '+en.south+'°'+(to&&to.south!=null?' (med to: '+to.south+'°).':'.'):'');
+$('efn').textContent='Kolonnen Koster er tiden i mål mod normal indsats, hvis indsatsen holdes i 24 timer og der derefter ros normalt. Normal er bådens egen rofart siden start ('+dk(E.r,2)+' kn gennem vandet), ikke en teoretisk topfart. Én ved årerne er sat til 70 % af den fart; det er en antagelse, for halv kraft giver mere end halv fart. Indsatsen de seneste 4 timer er regnet baglæns fra bådens fart, vinden og strømmen.'}}{const L=D.laer,G=L&&L.fast,F=L&&L.fri;$('lrs').hidden=!L;if(L){const tb=$('lrt').tBodies[0];tb.innerHTML='';const pm=(v,n)=>v==null?'–':'± '+dk(v,n),rw=(a,b,c,d)=>{const r=tb.insertRow();[a,b,c,d].forEach(v=>r.insertCell().textContent=v)};
 $('lrh').textContent=L.brug?'Motoren regner nu med de målte tal.':'Motoren beholder sine egne tal indtil videre: '+((L.hvorfor||[]).join('; ')||'for få målinger')+'.';
 if(G){rw('Vindens skub',dk(G.K.v*100,1)+' %',pm(G.K.se*100,1),dk(L.motor.K*100,1)+' %');rw('Tab i krydssø',dk(G.x.v*100,0)+' %',pm(G.x.se*100,0),dk(L.motor.x*100,0)+' %');if(F&&F.a)rw('Strøm ift. prognose',dk(F.a.v,2),pm(F.a.se,2),'1,00');const me=G.rofart.find(b=>b.m==26);if(me)rw('Rofart, Blue Phoenix',dk(me.r,2)+' kn',pm(me.se,2),dk(D.r,2)+' kn');
 $('lrb').textContent='Rofart i rolig sø pr. båd: '+G.rofart.map(b=>(NAMES&&NAMES[b.m]||('nr. '+b.m))+' '+dk(b.r,2)+' kn').join(' · ')+'.'}else $('lrb').textContent='';
