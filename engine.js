@@ -102,7 +102,7 @@ function solve0(c,W,la,lo,r){r*=xsAt(TC,la,lo);const ws=Math.hypot(W[0],W[1]),dw
  let best=-9,bh=c,pc=null,pa=0;for(let h=0;h<=360;h+=SS){const hr=h*R,e=Math.max(0.2,1-0.7*Math.min(1.5,ws/20)*(1-Math.cos(hr-dw))/2),x=r*e*Math.sin(hr)+px,y=r*e*Math.cos(hr)+py,cr=x*cc-y*sc,al=x*sc+y*cc;
   if(pc!==null&&(pc<=0)!=(cr<=0)){const f=pc/(pc-cr),a=pa+(al-pa)*f;if(a>best){best=a;bh=h-SS+SS*f}}pc=cr;pa=al}
  // i frisk vind kan en robaad ikke holde en kurs langt fra vindens retning: over graensen falder fremdriften hurtigt
- if(ws>10&&best>0){const dev=Math.abs(((c-dw/R+540)%360)-180),lim=ip(ws,[[10,90],[15,70],[20,55],[25,45],[30,35]]);if(dev>lim)best*=Math.max(0.15,1-(dev-lim)/30)}
+ if(ws>10&&best>0){const dev=Math.abs(((c-dw/R+540)%360)-180),lim=ip(ws,[[10,60],[15,35],[20,30],[25,28],[30,25]]);if(dev>lim)best*=Math.max(0.15,1-(dev-lim)/60)} // graensen er sat efter RX45-maalingerne 28/12: farten er flad ud til ca. 30 grader fra ret medvind og falder saa ca. 13 % i snit
  return[best,nrm(bh)]}
 // efterproevning: hvad baaden faktisk gjorde siden forrige position, mod raadets kurs og modellens fart (med og uden de nye data)
 let EST=null;
