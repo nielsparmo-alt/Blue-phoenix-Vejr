@@ -96,7 +96,7 @@ function curG(la,lo){if(!CD0||!USEC)return null;const x=(TC-CD0)/864e5-0.5,k0=Ma
 function cur(la,lo){const g=curG(la,lo);if(g)return g;const d=[-ip(la,[[20,0.25],[24,0.1]]),0];if(!CP.length||(CD0&&USEC))return d;let u=0,v=0,w=0,dm=9;for(const p of CP){const q=Math.hypot(p[0]-la,(p[1]-lo)*Math.cos(la*R));dm=Math.min(dm,q);const k=1/(q*q+0.05),s=p[2]/1.852,a=p[3]*R;u+=s*Math.sin(a)*k;v+=s*Math.cos(a)*k;w+=k}
  const f=Math.max(0,1-dm/2.5);return[u/w*f+d[0]*(1-f),v/w*f+d[1]*(1-f)]}
 // baadmodel: roning r kn gennem vandet (mindre effektiv paa tvaers/imod vinden) + 5 % af vinden + stroem
-let Rw=R26||st.r||2.0,K=+process.env.WK||(LB?LB.K:0.065); // vindens skub: ca. 6-7 % af vindfarten i medvind (Burch/Hanson: 2,5 kn baad goer 3,5 kn i 15 kn medvind)
+let Rw=(st.t==fleet.t&&st.r)?st.r:(R26||st.r||2.0),K=+process.env.WK||(LB?LB.K:0.065); // vindens skub: ca. 6-7 % af vindfarten i medvind (Burch/Hanson: 2,5 kn baad goer 3,5 kn i 15 kn medvind)
 const SM=new Map();function solve(c,W,la,lo,r=Rw){c=Math.round(c);const sk=c+'|'+Math.round(W[0]*5)+'|'+Math.round(W[1]*5)+'|'+Math.round(la*2)+'|'+Math.round(lo*2)+'|'+cday()+'|'+xsAt(TC,la,lo)+'|'+r+'|'+K+'|'+SS,sm=SM.get(sk);if(sm)return sm;const o=solve0(c,W,la,lo,r);SM.set(sk,o);return o}
 function solve0(c,W,la,lo,r){r*=xsAt(TC,la,lo);const ws=Math.hypot(W[0],W[1]),dw=Math.atan2(W[0],W[1]),C=cur(la,lo),px=K*W[0]+C[0],py=K*W[1]+C[1],sc=Math.sin(c*R),cc=Math.cos(c*R);
  let best=-9,bh=c,pc=null,pa=0;for(let h=0;h<=360;h+=SS){const hr=h*R,e=Math.max(0.2,1-0.7*Math.min(1.5,ws/20)*(1-Math.cos(hr-dw))/2),x=r*e*Math.sin(hr)+px,y=r*e*Math.cos(hr)+py,cr=x*cc-y*sc,al=x*sc+y*cc;
@@ -106,7 +106,8 @@ function solve0(c,W,la,lo,r){r*=xsAt(TC,la,lo);const ws=Math.hypot(W[0],W[1]),dw
  return[best,nrm(bh)]}
 // efterproevning: hvad baaden faktisk gjorde siden forrige position, mod raadets kurs og modellens fart (med og uden de nye data)
 let EST=null;
-let ver=(st.ver||[]).filter(v=>v[0]!=fleet.t).slice(-60),vnow=null;
+// genberegning paa samme position (fx naar kun de andre apps er aflaest): behold efterproevningen for denne position
+const SAMEFIX=st.t==fleet.t;let ver=(st.ver||[]).filter(v=>SAMEFIX||v[0]!=fleet.t).slice(-60),vnow=SAMEFIX?(ver.find(v=>v[0]==fleet.t)||null):null;
 if(st.t&&st.t!=fleet.t&&st.track&&st.track.length){const p=st.track[st.track.length-1],h=(T0-Date.parse(p[2]))/36e5;if(p[2]==st.t&&h>0.5&&h<13){const[d,ac]=leg(p[0],p[1],LAT,LON),av=d/h,ml=(p[0]+LAT)/2,mo=(p[1]+LON)/2,tm=T0-h*18e5,r0=st.r||2.0;
  const pred=(a,b)=>{USE6=a;USEC=b;USEX=a;WM.clear();SM.clear();const v=solve(Math.round(ac),wind(ml,mo,tm),ml,mo,r0)[0];return v>0?r2(v):null};
  const row=av>=0.8,pn=row?pred(true,true):null,po=row?pred(false,false):null;USE6=USEC=USEX=true;WM.clear();SM.clear();
