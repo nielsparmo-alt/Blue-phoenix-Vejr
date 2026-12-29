@@ -28,7 +28,7 @@ const KOMP=d=>['N','NNØ','NØ','ØNØ','Ø','ØSØ','SØ','SSØ','S','SSV','SV'
 const top=Math.max(21,Math.min(24,Math.ceil(LAT+0.5))),gl=[],go=[];
 for(let i=0;i<5;i++)for(let j=0;j<4;j++){gl.push(top-2*j);go.push(Math.max(-62,Math.round(LON)-3*i))}
 if(process.argv[2]=='urls'){
-console.log('WX  https://api.open-meteo.com/v1/forecast?latitude='+gl.join(',')+'&longitude='+go.join(',')+'&daily=wind_speed_10m_mean,wind_direction_10m_dominant&wind_speed_unit=kn&forecast_days=9&timezone=UTC');
+console.log('WX  https://api.open-meteo.com/v1/forecast?latitude='+gl.join(',')+'&longitude='+go.join(',')+'&daily=wind_speed_10m_mean,wind_direction_10m_dominant&wind_speed_unit=kn&forecast_days=16&timezone=UTC');
 const al=[0,1,2,3].map(i=>{const lo=Math.max(-61,Math.round(LON)-3*i);return[r1(LAT+(GATE[0]-LAT)*(lo-LON)/(GATE[1]-LON)),lo]}),ml=[al[0],[Math.round(al[1][0]-0.3),al[1][1]-1],[Math.round(al[2][0]-0.6),al[2][1]-2]].map(p=>[Math.round(p[0]),Math.max(-61,p[1])]);
 console.log('MOD https://api.open-meteo.com/v1/forecast?latitude='+ml.map(p=>p[0]).join(',')+'&longitude='+ml.map(p=>p[1]).join(',')+'&daily=wind_speed_10m_mean,wind_direction_10m_dominant,wind_gusts_10m_max&models=ecmwf_ifs025,gfs_seamless,icon_seamless&wind_speed_unit=kn&forecast_days=8&timezone=UTC');
 console.log('HR  https://api.open-meteo.com/v1/forecast?latitude='+al[0][0]+','+r1((al[0][0]+al[1][0])/2)+'&longitude='+r1(LON)+','+r1(LON-1.5)+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&temporal_resolution=hourly_6&wind_speed_unit=kn&forecast_days=3&timezone=UTC');
@@ -56,19 +56,24 @@ function scAt(lo,t){if(!SCALE)return 1;const k=Math.floor((t-SCALE.t0)/864e5);le
 const wx=wxr&&wxr.p?wxr.p.map(p=>({latitude:p[0],longitude:p[1],daily:{time:wxr.t,wind_speed_10m_mean:p[2],wind_direction_10m_dominant:p[3]}})):[];
 const D0=wx.length?Date.parse(wx[0].daily.time[0]+'T00:00:00Z'):T0,ND=wx.length?wx[0].daily.time.length:0;
 const ip=(x,t)=>{for(let i=1;i<t.length;i++)if(x<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*Math.max(0,(x-a[0])/(b[0]-a[0]))}return t[t.length-1][1]};
+// vaegt paa prognosen (resten er normal passatvind). Trappe: 100 % til og med dag 6, 90/85/80/75 % for dag 7-10, ned til 50 % paa dag 16.
+// Hvor ECMWF-ensemblet daekker dagen, saenkes vaegten yderligere, naar dets koersler er uenige om retning eller styrke (maalt, ikke skoennet).
+function ensW(lo,t){if(typeof ENS=='undefined'||!ENS||!ENS.p)return null;const i=ENS.t.indexOf(new Date(t).toISOString().slice(0,10));if(i<0)return null;let b=null,bd=1e9;for(const p of ENS.p){const d=Math.abs(p[1]-lo);if(d<bd){bd=d;b=p}}if(!b||b[3][i]==null||b[2][i]==null||b[4][i]==null)return null;
+ const c=x=>Math.max(0,Math.min(1,x)),rel=(b[4][i]-b[2][i])/Math.max(4,b[3][i]),ds=b[6]&&b[6][i]!=null?b[6][i]:5;return Math.max(0.5,1-0.3*c((ds-5)/25)-0.3*c((rel-0.25)/0.75))}
+function WF(k,lo,t){if(k<=5)return 1;const st=k<=9?0.95-(k-5)*0.05:Math.max(0.5,0.75-(k-9)/6*0.25),e=ensW(lo,t);return e==null?st:Math.min(st,e)}
 // klimatologi (januar-passat) naar prognosen ikke raekker
 function clim(la,lo){const s=ip(la,[[14,15],[18,15],[20,14],[22,12.5],[24,10.5],[26,8.5]]),d=ip(-lo,[[40,75],[50,82]])*R;return[-s*Math.sin(d),-s*Math.cos(d)]}
 // vind som vektor [oest,nord] i knob (retning vinden blaeser MOD)
 const WM=new Map();function wind(la,lo,t){TC=t;const key=Math.round(la*4)*1e7+Math.round((lo+90)*4)*1e4+Math.floor((t-T0)/108e5)+(SCALE?5e12:0),m=WM.get(key);if(m)return m;let r=wind0(Math.round(la*4)/4,Math.round(lo*4)/4,t);if(ROT){const a=ROT*R,ca=Math.cos(a),sa=Math.sin(a);r=[r[0]*ca+r[1]*sa,-r[0]*sa+r[1]*ca]}WM.set(key,r);return r}
 function wind0(la,lo,t){const q6=w6At(la,lo,t);if(q6){const f=scAt(lo,t);return[q6[0]*f,q6[1]*f]}const hq=hrAt(la,lo,t);if(hq)return[hq[0],hq[1]];const c=clim(la,lo);if(!ND)return c;let k=Math.floor((t-D0)/864e5);if(k<0)k=0;
- let wf=k<=5?1:k>=ND?0:1-(k-5)/(ND-5)*0.7;if(k>=ND){k=ND-1;wf=0}if(!wf)return c;
+ let wf=k>=ND?0:WF(k,lo,t);if(k>=ND){k=ND-1;wf=0}if(!wf)return c;
  const ds=wx.map(p=>{const d=Math.hypot(p.latitude-la,(p.longitude-lo)*Math.cos(la*R));return[d,p]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
  if(ds[0][0]>4)wf*=Math.max(0,1-(ds[0][0]-4)/3);let u=0,v=0,w=0;
  for(const[d,p]of ds){const q=1/(d*d+0.05),s=p.daily.wind_speed_10m_mean[k],a=p.daily.wind_direction_10m_dominant[k]*R;if(s==null)continue;u+=-s*Math.sin(a)*q;v+=-s*Math.cos(a)*q;w+=q}
  if(!w)return c;const sc=scAt(lo,t);return[u/w*wf*sc+c[0]*(1-wf),v/w*wf*sc+c[1]*(1-wf)]}
 // raa prognose uden normalvind (til skemaet) + den vaegt ruteberegningen giver prognosen (wf; resten er normal passatvind)
 function windRaw(la,lo,t){la=Math.round(la*4)/4;lo=Math.round(lo*4)/4;const q6=w6At(la,lo,t);if(q6){const f=scAt(lo,t);return{w:[q6[0]*f,q6[1]*f],wf:1}}const hq=hrAt(la,lo,t);if(hq)return{w:[hq[0],hq[1]],wf:1};if(!ND)return{w:null,wf:0};let k=Math.floor((t-D0)/864e5);if(k<0)k=0;if(k>=ND)return{w:null,wf:0};
- let wf=k<=5?1:1-(k-5)/(ND-5)*0.7;const ds=wx.map(p=>{const d=Math.hypot(p.latitude-la,(p.longitude-lo)*Math.cos(la*R));return[d,p]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
+ let wf=WF(k,lo,t);const ds=wx.map(p=>{const d=Math.hypot(p.latitude-la,(p.longitude-lo)*Math.cos(la*R));return[d,p]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
  if(ds[0][0]>4)wf*=Math.max(0,1-(ds[0][0]-4)/3);let u=0,v=0,w=0;for(const[d,p]of ds){const q=1/(d*d+0.05),s=p.daily.wind_speed_10m_mean[k],a=p.daily.wind_direction_10m_dominant[k]*R;if(s==null)continue;u+=-s*Math.sin(a)*q;v+=-s*Math.cos(a)*q;w+=q}
  if(!w)return{w:null,wf:0};const sc=scAt(lo,t);return{w:[u/w*sc,v/w*sc],wf}}
 // stroem: maalt/modelleret ved punkter foran baaden, ellers Nordaekvatorialstroem mod vest
