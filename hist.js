@@ -27,7 +27,7 @@ const r2 = x => x == null ? null : Math.round(x * 100) / 100;
 
 (async () => {
   try { const old = JSON.parse(fs.readFileSync('hist.json', 'utf8'));
-    if (!process.env.FORCE && Date.now() - Date.parse(old.hentet) < 12 * 36e5 && fs.existsSync('histwx.json')) { console.log('historik er frisk, springer over'); return; }
+    if (!process.env.FORCE && Date.now() - Date.parse(old.hentet) < 12 * 36e5 && fs.existsSync('histwx.json') && fs.existsSync('histpr.json')) { console.log('historik er frisk, springer over'); return; }
   } catch (e) {}
 
   // 1. alle holds positioner siden start
@@ -74,5 +74,19 @@ const r2 = x => x == null ? null : Math.round(x * 100) / 100;
   } catch (e) { out.fejl.push(scrub(e.message)); }
 
   fs.writeFileSync('histwx.json', JSON.stringify(out));
+
+  // 5. histpr.json: hvad prognosen sagde 1-7 doegn foer, holdt op mod vejret som det blev (Open-Meteos "previous runs"),
+  //    i 12 punkter omkring og foran baaden, hver 6. time de seneste 14 doegn. Bruges af laer.js til at maale, hvor meget prognosen skal vaegte.
+  try { const me = teams.find(t => +t.m == 26), lp = me && me.p[me.p.length - 1]; if (!lp) throw new Error('marker 26 mangler');
+    const la0 = Math.round(lp[1]), lo0 = Math.round(lp[2]), Q = []; for (const dl of [3, 0, -3, -6, -9, -12]) for (const da of [0, -2]) Q.push([la0 + da, Math.max(-62, lo0 + dl)]);
+    const V = ['wind_speed_10m', 'wind_direction_10m'], L = [1, 2, 3, 4, 5, 6, 7], vars = []; V.forEach(v => { vars.push(v); L.forEach(l => vars.push(v + '_previous_day' + l)); });
+    const q = '?latitude=' + Q.map(p => p[0]).join(',') + '&longitude=' + Q.map(p => p[1]).join(',') + '&hourly=' + vars.join(',') + '&past_days=14&forecast_days=1&temporal_resolution=hourly_6&wind_speed_unit=kn&timezone=UTC';
+    let j; try { if (!KEY) throw new Error('ingen noegle'); j = arr(await get('https://customer-previous-runs-api.open-meteo.com/v1/forecast' + q + key, 'tidligere koersler')); }
+    catch (e) { j = arr(await get('https://previous-runs-api.open-meteo.com/v1/forecast' + q, 'tidligere koersler (aaben)')); }
+    if (j.length != Q.length) throw new Error('tidligere koersler: forkert antal punkter');
+    const t = j[0].hourly.time;
+    fs.writeFileSync('histpr.json', JSON.stringify({ hentet: NOW, t, leads: L, pts: Q, p: j.map(x => ({ s: [x.hourly.wind_speed_10m].concat(L.map(l => x.hourly['wind_speed_10m_previous_day' + l] || null)), d: [x.hourly.wind_direction_10m].concat(L.map(l => x.hourly['wind_direction_10m_previous_day' + l] || null)) })) }));
+    console.log('histpr.json:', Q.length, 'punkter,', t.length, 'tidspunkter');
+  } catch (e) { console.log('histpr sprunget over: ' + scrub(e.message)); }
   console.log('histwx.json:', P.length, 'punkter,', days, 'doegn, fejl:', out.fejl.length ? out.fejl.join(' | ') : 'ingen');
 })().catch(e => { console.error('HISTORIK FEJL: ' + scrub(e.message)); process.exit(1); });

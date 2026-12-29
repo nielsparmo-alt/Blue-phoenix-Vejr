@@ -94,22 +94,23 @@ const rm = f => { try { fs.unlinkSync(f); } catch (e) {} };
       return [pts[i][0], pts[i][1], sp, di]; }) }));
   } catch (e) { rm('cur.json'); status.fejl.push(e.message); }
 
-  // 5c. ens.json: ECMWF-ensemble (51 varianter) i de tre MOD-punkter, doegnvaerdier 10 doegn
+  // 5c. ens.json: ensembler fra ECMWF (51 koersler, 15 doegn), GFS (31, 10 doegn) og ICON (40, ca. 7 doegn) lagt sammen i de tre MOD-punkter, doegnvaerdier 15 doegn
   try { const q = req(urls.MOD);
-    const u = 'https://' + base + 'ensemble-api.open-meteo.com/v1/ensemble?latitude=' + q.map(p => p[0]).join(',') + '&longitude=' + q.map(p => p[1]).join(',') + '&hourly=wind_speed_10m,wind_direction_10m&models=ecmwf_ifs025&temporal_resolution=hourly_6&wind_speed_unit=kn&forecast_days=10&timezone=UTC' + (KEY ? '&apikey=' + encodeURIComponent(KEY) : '');
+    const u = 'https://' + base + 'ensemble-api.open-meteo.com/v1/ensemble?latitude=' + q.map(p => p[0]).join(',') + '&longitude=' + q.map(p => p[1]).join(',') + '&hourly=wind_speed_10m,wind_direction_10m&models=ecmwf_ifs025,gfs025,icon_seamless&temporal_resolution=hourly_6&wind_speed_unit=kn&forecast_days=15&timezone=UTC' + (KEY ? '&apikey=' + encodeURIComponent(KEY) : '');
     const j = arr(await get(u, 'ENS')), days = byDay(j[0].hourly.time), d = Object.keys(days);
     const pc = (a, f) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * f, l = Math.floor(i); return Math.round((s[l] + (s[Math.min(l + 1, s.length - 1)] - s[l]) * (i - l)) * 10) / 10; };
-    let nm = 0;
+    let nm = 0; const nd = [];
     const p = j.map((x, i) => { const mem = Object.keys(x.hourly).filter(k => k.startsWith('wind_speed_10m')); nm = mem.length;
       const o = [q[i][0], q[i][1], [], [], [], [], []];
       d.forEach(day => { const ix = days[day], sp = [], uv = [];
         mem.forEach(k => { const s = ix.map(z => x.hourly[k][z]), dd = ix.map(z => (x.hourly[k.replace('speed', 'direction')] || [])[z]), ok = s.filter(v => v != null), m = vec(s, dd);
           if (ok.length >= 2 && m) { sp.push(ok.reduce((a, b) => a + b, 0) / ok.length); const h = Math.hypot(m[0], m[1]) || 1; uv.push([m[0] / h, m[1] / h]); } });
+        if (i == 0) nd.push(sp.length);
         if (sp.length < 5) { for (let c = 2; c < 7; c++) o[c].push(null); return; }
         const e = uv.reduce((a, b) => a + b[0], 0) / uv.length, n = uv.reduce((a, b) => a + b[1], 0) / uv.length, RR = Math.min(1, Math.hypot(e, n));
         o[2].push(pc(sp, 0.1)); o[3].push(pc(sp, 0.5)); o[4].push(pc(sp, 0.9)); o[5].push(dirOf(e, n)); o[6].push(Math.round(Math.sqrt(-2 * Math.log(Math.max(RR, 1e-6))) / R)); });
       return o; });
-    fs.writeFileSync('ens.json', JSON.stringify({ t: d, n: nm, p }));
+    fs.writeFileSync('ens.json', JSON.stringify({ t: d, n: nm, nd, m: 'ECMWF, GFS og ICON', p })); // nd: antal koersler med data pr. doegn (falder, naar GFS og ICON loeber ud)
   } catch (e) { rm('ens.json'); status.fejl.push(e.message); }
 
   // 5d. wav.json: boelger langs ruten (1 grad), hver 6. time i 8 doegn: samlet soe, doenning, sekundaer doenning og vindsoe
