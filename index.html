@@ -121,14 +121,17 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <style>
 svg{display:block;width:100%;height:auto;background:var(--sea);border-radius:8px}
 svg text{font:10px var(--body);fill:var(--mute)}svg .lb{fill:var(--ink);font-weight:600}
-.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.days button{flex:none}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.days button{flex:none}#zoom{touch-action:pan-y;user-select:none;-webkit-user-select:none}#mapc{margin:6px 0}#mapc button{min-width:44px}
+@media (orientation:landscape) and (max-height:520px){main{max-width:none}}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}.leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
 </style>
 <section>
 <h2>Kort: de næste dage</h2>
 <div class="days" id="days" role="group" aria-label="Vælg dag for vindpile"></div>
-<svg id="zoom" viewBox="0 0 360 250" role="img" aria-label="Nærkort med anbefalet rute, vindpile og de andre både"></svg>
-<p id="tip" class="mute">Tryk på en båd for navn og fart. Pilespidsen viser, hvor vinden blæser hen; tallet er middelvind i knob. Peger pilen samme vej som ruten, er det medvind.</p>
+<div class="days" id="mapc" role="group" aria-label="Kortvisning"><button type="button" id="zin" aria-label="Zoom ind">+</button><button type="button" id="zout" aria-label="Zoom ud">−</button><button type="button" id="zfit">Alle 14 døgn</button><button type="button" id="zday">Valgt dag</button><button type="button" id="znow">Båden nu</button></div>
+<svg id="zoom" viewBox="0 0 360 250" role="img" aria-label="Kort med anbefalet rute, vindpile og de andre både. Kan zoomes og flyttes."></svg>
+<small id="zinfo"></small>
+<p id="tip" class="mute">Træk til siden for at flytte kortet, knib eller brug + og − for at zoome. Vælg en dag for at se vinden dér, hvor båden ventes at være. Tryk på en båd for navn og fart. Pilespidsen viser, hvor vinden blæser hen; tallet er middelvind i knob. Peger pilen samme vej som ruten, er det medvind.</p>
 <div class="leg"><span><i style="border-color:var(--route)"></i>Anbefalet rute, mærke pr. døgn</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Direkte linje</span><span><i style="border-color:var(--boat);width:9px;border-top-width:9px;border-radius:9px"></i>Blue Phoenix</span><span><i style="border-color:var(--ink);width:7px;border-top-width:7px;border-radius:7px"></i>Firere</span><span><i style="border-color:var(--mute);width:7px;border-top-width:7px;border-radius:7px;opacity:.6"></i>Øvrige</span></div>
 <h2 style="margin-top:6px">Hele ruten</h2>
 <svg id="over" viewBox="0 0 360 140" role="img" aria-label="Oversigtskort fra La Gomera til Antigua"></svg>
@@ -305,25 +308,42 @@ $('lrn').textContent='Vindens skub er den andel af vindfarten, båden får med. 
   const rx=D.fleet.filter(b=>/^RX/.test(TYPE[b[0]]||'')).sort((a,b)=>a[5]-b[5]),nr=D.fleet.filter(b=>b[0]!=26).sort((a,b)=>rel(a)[0]-rel(b)[0]).slice(0,6);fill('rx',rx);fill('near',[me].concat(nr));
   const avg=l=>{let x=0,y=0;l.forEach(b=>{x+=Math.sin(b[4]*R);y+=Math.cos(b[4]*R)});return Math.round((Math.atan2(x,y)/R+360)%360)};
   $('oth0').textContent='Blue Phoenix går '+me[4]+'°. De andre RX-både går i snit '+avg(rx.filter(b=>b[0]!=26))+'°, de seks nærmeste både '+avg(nr)+'°, og appen anbefaler '+D.advice.cog+'°.'}
- const dd=$('days');dd.replaceChildren();D.wx.t.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.slice(8)+'/'+t.slice(5,7);b.setAttribute('aria-pressed',i==day);b.onclick=()=>{day=i;draw()};dd.append(b)});
+ const dd=$('days');dd.replaceChildren();D.wx.t.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.slice(8)+'/'+t.slice(5,7);b.setAttribute('aria-pressed',i==day);b.onclick=()=>{day=i;const q=dayPos(i);if(q&&V)V.c=[q[0],q[1]];draw()};dd.append(b)});
  maps();
 }
-function maps(){
+let V=null,MAPV=null;
+function home(){const f=D.fix;return{c:[f.lat-0.4,f.lon-4.05],span:12.5}}
+function dayPos(i){if(!D||!D.wx||!D.wx.t[i])return null;if(i==0)return[D.fix.lat,D.fix.lon];const e=D.days.find(x=>x.k==D.wx.t[i]);return e?[e.la,e.lo]:null}
+function fitAll(){const f=D.fix,l=D.days.length?D.days[D.days.length-1]:null,a=l?l.lo:f.lon-14,sp=Math.max(8,(f.lon-a)+4);return{c:[(f.lat+(l?l.la:f.lat))/2,(f.lon+a)/2],span:sp}}
+function mapInit(){const z=$('zoom');if(z.dataset.on)return;z.dataset.on=1;const P=new Map();let st=null;
+ const zoomBy=k=>{if(!V)return;V.span*=k;maps()};$('zin').onclick=()=>zoomBy(0.6);$('zout').onclick=()=>zoomBy(1/0.6);$('zfit').onclick=()=>{V=fitAll();maps()};$('znow').onclick=()=>{V=home();maps()};$('zday').onclick=()=>{const q=dayPos(day);if(q){V.c=[q[0],q[1]];maps()}};
+ z.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);const a=[...P.values()];st={c:V.c.slice(),span:V.span,a:a.map(q=>q.slice()),moved:false}});
+ z.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!st||!MAPV)return;P.set(e.pointerId,[e.clientX,e.clientY]);const a=[...P.values()];
+  if(a.length>=2&&st.a.length>=2){const d0=Math.hypot(st.a[0][0]-st.a[1][0],st.a[0][1]-st.a[1][1]),d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(d0>10&&d1>10){V.span=st.span*d0/d1;st.moved=true;e.preventDefault();maps()}}
+  else if(a.length==1&&st.a.length==1){const dx=a[0][0]-st.a[0][0],dy=a[0][1]-st.a[0][1];if(!st.moved&&Math.abs(dx)<6&&Math.abs(dy)<6)return;st.moved=true;const k=z.clientWidth/MAPV.W;V.c=[st.c[0]+(e.pointerType=='mouse'?dy/k/MAPV.sy:0),st.c[1]-dx/k/MAPV.sx];maps()}});
+ const up=e=>{P.delete(e.pointerId);const a=[...P.values()];st=a.length?{c:V.c.slice(),span:V.span,a:a.map(q=>q.slice()),moved:true}:null};z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);z.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')up(e)});
+ let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D)maps()},150)})}
+function maps(){mapInit();
  const f=D.fix,z=$('zoom'),o=$('over');z.replaceChildren();o.replaceChildren();
- // nærkort
- const lo0=f.lon-10.3,lo1=f.lon+2.2,sx=360/(lo1-lo0),sy=sx/Math.cos(f.lat*R),la1=f.lat+3.3,X=l=>(l-lo0)*sx,Y=l=>(la1-l)*sy;
- for(let l=Math.ceil(lo0/2)*2;l<lo1;l+=2){z.append(el('line',{x1:X(l),x2:X(l),y1:0,y2:250,stroke:'var(--line)'}),el('text',{x:X(l)+2,y:247},-l+'°V'))}
- for(let l=Math.ceil(la1-250/sy);l<la1;l+=2){z.append(el('line',{x1:0,x2:360,y1:Y(l),y2:Y(l),stroke:'var(--line)'}),el('text',{x:2,y:Y(l)-2},l+'°N'))}
- D.wx.p.forEach(p=>{const s=p[2][day],d=p[3][day];if(s==null)return;const x=X(p[1]),y=Y(p[0]);if(x<8||x>352||y<10||y>240)return;const L=6+s*0.55,a=(d+180)*R,dx=Math.sin(a)*L,dy=-Math.cos(a)*L,g=el('g',{opacity:.75});
+ // kort: kan flyttes, zoomes og følger den valgte dag; størrelsen følger skærmen (også liggende telefon)
+ const W=Math.max(280,Math.round(z.clientWidth||360)),land=innerWidth>innerHeight&&innerHeight<520,H=Math.round(land?Math.max(200,innerHeight*0.82):W*0.7);z.setAttribute('viewBox','0 0 '+W+' '+H);z.style.height=H+'px';
+ if(!V)V=home();V.span=Math.max(3,Math.min(50,V.span));V.c[1]=Math.max(-64,Math.min(-12,V.c[1]));V.c[0]=Math.max(10,Math.min(30,V.c[0]));
+ const sx=W/V.span,sy=sx/Math.cos(V.c[0]*R),lo0=V.c[1]-V.span/2,lo1=lo0+V.span,la1=V.c[0]+H/2/sy,la0=la1-H/sy,X=l=>(l-lo0)*sx,Y=l=>(la1-l)*sy,st=V.span>24?5:V.span>9?2:1;
+ for(let l=Math.ceil(lo0/st)*st;l<lo1;l+=st){z.append(el('line',{x1:X(l),x2:X(l),y1:0,y2:H,stroke:'var(--line)'}),el('text',{x:X(l)+2,y:H-3},-l+'°V'))}
+ for(let l=Math.ceil(la0/st)*st;l<la1;l+=st){z.append(el('line',{x1:0,x2:W,y1:Y(l),y2:Y(l),stroke:'var(--line)'}),el('text',{x:2,y:Y(l)-2},l+'°N'))}
+ const sp=3*sx,thin=sp<26?2:1;D.wx.p.forEach((p,pi)=>{const s=p[2][day],d=p[3][day];if(s==null)return;if(thin>1&&Math.floor(pi/4)%thin)return;const x=X(p[1]),y=Y(p[0]);if(x<8||x>W-8||y<10||y>H-10)return;const L=6+s*0.55,a=(d+180)*R,dx=Math.sin(a)*L,dy=-Math.cos(a)*L,g=el('g',{opacity:.75});
   g.append(el('line',{x1:x-dx,y1:y-dy,x2:x+dx,y2:y+dy,stroke:'var(--mute)','stroke-width':1.5}),el('polygon',{points:'0,-5 4,4 -4,4',transform:'translate('+(x+dx).toFixed(1)+','+(y+dy).toFixed(1)+') rotate('+((d+180)%360)+')',fill:'var(--mute)'}),el('text',{x:x+7,y:y-7},Math.round(s)));z.append(g)});
  const line=(pts,at)=>el('polyline',Object.assign({points:pts.map(p=>X(p[1]).toFixed(1)+','+Y(p[0]).toFixed(1)).join(' '),fill:'none'},at));
  z.append(line(D.alts.direct,{stroke:'var(--mute)','stroke-width':1.5,'stroke-dasharray':'5 4'}));
  if(D.track.length>1)z.append(line(D.track,{stroke:'var(--boat)','stroke-width':2,opacity:.6}));
  z.append(line(D.route,{stroke:'var(--route)','stroke-width':2.5}));
- D.days.slice(1).forEach(x=>{z.append(el('circle',{cx:X(x.lo),cy:Y(x.la),r:3.5,fill:'var(--card)',stroke:'var(--route)','stroke-width':2}),el('text',{x:X(x.lo)-8,y:Y(x.la)+15,class:'lb'},x.d.slice(3)+'/'+x.d.slice(0,2)))});
+ {const dpx=D.days.length>1?Math.abs(X(D.days[1].lo)-X(D.days[0].lo)):40,ev=Math.max(1,Math.ceil(34/Math.max(1,dpx)));D.days.slice(1).forEach((x,i)=>{z.append(el('circle',{cx:X(x.lo),cy:Y(x.la),r:3.5,fill:'var(--card)',stroke:'var(--route)','stroke-width':2}));if((i+1)%ev==0)z.append(el('text',{x:X(x.lo)-8,y:Y(x.la)+15,class:'lb'},x.d.slice(3)+'/'+x.d.slice(0,2)))})}
  D.fleet.forEach(b=>{if(b[0]==26)return;const four=FOURS.includes(b[0]),c=el('circle',{cx:X(b[2]),cy:Y(b[1]),r:four?3.5:3,fill:four?'var(--ink)':'var(--mute)',opacity:four?.85:.5,stroke:'var(--sea)','stroke-width':1}),h=el('circle',{cx:X(b[2]),cy:Y(b[1]),r:11,fill:'transparent',tabindex:0,style:'cursor:pointer'});
   const show=()=>{$('tip').textContent=NAMES[b[0]]+(four?' (firer)':'')+': '+dk(b[3])+' kn, kurs '+b[4]+'°, '+Math.round(b[5])+' sm til mål, '+dk(b[1])+'° N.'};h.onclick=show;h.onfocus=show;z.append(c,h)});
+ {const q=dayPos(day);if(q&&day>0)z.append(el('circle',{cx:X(q[1]),cy:Y(q[0]),r:9,fill:'none',stroke:'var(--route)','stroke-width':2.5}),el('text',{x:X(q[1]),y:Y(q[0])-14,class:'lb','text-anchor':'middle'},'ventet '+D.wx.t[day].slice(8)+'/'+D.wx.t[day].slice(5,7)));
+  $('zinfo').textContent='Vindpile for '+D.wx.t[day].slice(8)+'/'+D.wx.t[day].slice(5,7)+(day>0?(q?'. Ringen viser, hvor båden ventes at være den dag, hvis den følger ruten.':'. Båden ventes vest for de viste døgnmærker den dag.'):'.')+(day>=6?' Prognosen er usikker så langt ude.':'')}
  z.append(el('circle',{cx:X(f.lon),cy:Y(f.lat),r:6.5,fill:'var(--boat)',stroke:'var(--card)','stroke-width':2}),el('text',{x:X(f.lon)-4,y:Y(f.lat)-11,class:'lb','text-anchor':'end'},'Blue Phoenix'));
+ MAPV={sx,sy,W,H};
  // oversigt
  const ox=l=>(l+64)*360/49,oy=l=>(29.5-l)*7.8,ol=(pts,at)=>el('polyline',Object.assign({points:pts.map(p=>ox(p[1]).toFixed(1)+','+oy(p[0]).toFixed(1)).join(' '),fill:'none'},at));
  o.append(el('polygon',{points:[[29.5,-15],[29.5,-10],[27.9,-12.9],[26,-14.5],[23.9,-16],[21,-17],[18,-16.1],[15,-17.4],[12,-16.8],[11.5,-15]].map(p=>ox(p[1])+','+oy(p[0])).join(' '),fill:'var(--line)'}));
