@@ -171,11 +171,18 @@ svg text{font:10px var(--body);fill:var(--mute)}svg .lb{fill:var(--ink);font-wei
 </section>
 
 <section id="nord">
-<h2>Nordvindsvagt før Antigua</h2>
+<h2>Indsejling til Antigua</h2>
 <p id="ntxt"></p>
 <table id="ntab"><thead><tr><th>Ved længde</th><th>Bliv nord for</th><th>og syd for</th></tr></thead><tbody></tbody></table>
 <p id="swell" class="mute"></p>
-<small>Målet ligger på Antiguas sydkyst. En robåd kan ikke ro sig nordpå igen mod nordlig vind og dønning, så højden skal være i banken, før I er fremme. Kom ind østfra langs 17°03' N.</small>
+<small>Målet ligger på 17,0° N på Antiguas sydkyst. En robåd kan ikke ro sig op mod vind og sø, så båden skal ankomme fra den side, vinden kommer fra. Reglen er:</small>
+<ul class="mute" style="font-size:13px;margin:6px 0 0;padding-left:18px">
+<li><b>Indtil 55° V:</b> bliv nær den direkte linje. Hver grad sydpå er 60 sømil omvej, og vinden ved Antigua om flere uger kender ingen.</li>
+<li><b>Ved 55° V</b> (ca. 390 sømil, 6–7 døgn før mål) vælger appen side ud fra prognosen for den sidste uge.</li>
+<li><b>Vind fra Ø–ØNØ (det normale):</b> sigt efter 17,2–17,5° N ved 58° V. Vinden presser mod sydvest, så højden skal ligge mod nord.</li>
+<li><b>Vind fra ØSØ–SØ:</b> sigt efter 16,8–17,0° N ved 58° V, ikke lavere. Vinden presser mod nordvest, så højden skal ligge mod syd.</li>
+<li><b>Nordvind over 10 kn:</b> større buffer mod nord.</li>
+</ul>
 </section>
 
 <section>
@@ -312,8 +319,8 @@ $('lrn').textContent='Vindens skub er den andel af vindfarten, båden får med. 
  if(e.south)row(al,['Klassisk sydlig rute (19,5° N ved 35° V)',dur(e.south),'+'+Math.max(0,Math.round(e.south-e.opt))+' t']);
  if(e.hold!=null)row(al,['Hold nuværende kurs '+f.cog+'° i 24 t, derefter anbefalet',dur(e.opt+e.hold),'+'+Math.max(0,Math.round(e.hold))+' t']);
  $('altn').textContent=(e.paceDate?'Ankomstspændet øverst går fra modellens tid til tempoet siden start ('+dk(e.vmg0,2)+' kn mod mål). ':'')+(e.range?(e.rsrc=='ens'?'Samme rute med ensemblets svage (p10) og stærke (p90) vind: ':'Samme rute med GFS- eller ICON-vind: ')+Math.round(e.range[0]-e.opt)+' til +'+Math.round(e.range[1]-e.opt)+' timer. ':'')+'Efter prognosens 8 til 9 dage er alt klimatologi, så ankomstdatoen kan sagtens flytte sig et par døgn. Forskelle under 3 til 4 timer mellem ruter er støj.';
- const n=D.north;$('ntxt').replaceChildren(pill(n.alert?'Nordvind i prognosen':'Ingen varsel','pill '+(n.alert?'cr':'ok')),' '+n.txt);
- const nt=$('ntab').tBodies[0];nt.replaceChildren();[-57,-58.5,-60,-61].forEach(L=>{const x=L+61.5;row(nt,[dk(-L)+'° V',dm(17+n.slope*x,L).split('  ')[0],dm(17.15+0.35*x,L).split('  ')[0]])});
+ const n=D.north;$('ntxt').replaceChildren(pill(n.alert?'Nordvind i prognosen':n.fase?(n.side=='S'?'Side: syd':'Side: nord'):'Side vælges ved 55° V','pill '+(n.alert?'cr':'ok')),' '+n.txt+(n.dec?' Ventet beslutning: '+new Date(n.dec).toLocaleDateString('da-DK',{day:'numeric',month:'numeric',timeZone:'Europe/Copenhagen'})+', når båden passerer 55° V'+(n.declat!=null?' (ca. '+dk(n.declat)+'° N)':'')+'.':'')+(!n.fase&&!n.alert?' Tabellen viser linjerne ved normal vind fra Ø–ØNØ.':''));
+ const nt=$('ntab').tBodies[0];nt.replaceChildren();(n.rows||[-57,-58.5,-60,-61].map(L=>[L,17+n.slope*(L+61.5),17.15+0.35*(L+61.5)])).forEach(r=>{row(nt,[dk(-r[0])+'° V',dm(r[1],r[0]).split('  ')[0],dm(r[2],r[0]).split('  ')[0]])});
  const s=D.sea;
  if(s){$('sea').textContent='Ved båden: bølger '+dk(s.wh)+' m fra '+KOMP(s.wdir)+', periode '+dk(s.wp)+' s. Strøm '+dk(s.cv)+' kn mod '+KOMP(s.cd)+'.'+(s.cur&&s.cur.length>1?' Strøm foran på ruten: '+s.cur.slice(1).map(p=>dk(-p[1],0)+'° V '+dk(p[2]/1.852)+' kn mod '+KOMP(p[3])).join(' · ')+'.':'');
   if(s.ant){const nd=s.ant.dir.map((d,i)=>[d,i]).filter(([d])=>d<35||d>325);$('swell').textContent='Sø ved Antigua nu: op til '+dk(Math.max(...s.ant.h))+' m, retning '+s.ant.dir.map(KOMP).join(', ')+' de næste '+s.ant.dir.length+' dage.'+(nd.length?' Nordlig sø '+nd.length+' af dagene: det sætter mod syd.':'')}}
