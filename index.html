@@ -70,6 +70,13 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <ul id="nxl" style="margin:0 0 8px;padding-left:18px"></ul>
 <p id="t72m" style="font-weight:600;margin:0"></p>
 </section>
+<section id="frt" hidden>
+<h2>Fart: det vigtigste nu</h2>
+<p id="frh" style="margin:0 0 6px"></p>
+<ol id="frl" style="margin:0;padding-left:20px"></ol>
+<p id="frg" class="mute" style="margin:8px 0 0"></p>
+<small>Generelle råd for bådtypen, valgt efter vinden og søen det næste døgn. Besætningen kender båden og afgør selv, hvad der er forsvarligt.</small>
+</section>
 <section id="krs" hidden>
 <h2>Kræfter: hvad giver det at ro?</h2>
 <p id="krr" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600"></p>
@@ -319,6 +326,7 @@ $('lrn').textContent='Vindens skub er den andel af vindfarten, båden får med. 
  if(e.south)row(al,['Klassisk sydlig rute (19,5° N ved 35° V)',dur(e.south),'+'+Math.max(0,Math.round(e.south-e.opt))+' t']);
  if(e.hold!=null)row(al,['Hold nuværende kurs '+f.cog+'° i 24 t, derefter anbefalet',dur(e.opt+e.hold),'+'+Math.max(0,Math.round(e.hold))+' t']);
  $('altn').textContent=(e.paceDate?'Ankomstspændet øverst går fra modellens tid til tempoet siden start ('+dk(e.vmg0,2)+' kn mod mål). ':'')+(e.range?(e.rsrc=='ens'?'Samme rute med ensemblets svage (p10) og stærke (p90) vind: ':'Samme rute med GFS- eller ICON-vind: ')+Math.round(e.range[0]-e.opt)+' til +'+Math.round(e.range[1]-e.opt)+' timer. ':'')+'Efter prognosens 8 til 9 dage er alt klimatologi, så ankomstdatoen kan sagtens flytte sig et par døgn. Forskelle under 3 til 4 timer mellem ruter er støj.';
+ {const F=D.fart;$('frt').hidden=!F;if(F){$('frh').textContent=F.head;const ol=$('frl');ol.replaceChildren();F.tips.forEach(t=>{const li=document.createElement('li'),st=document.createElement('b');st.textContent=t[0]+'. ';li.style.margin='0 0 5px';li.append(st,t[1]);ol.append(li)});const g=F.gap;$('frg').textContent=g?'Målt: i '+(g.hi>90?'over '+g.lo:g.lo+'–'+g.hi)+' kn vind har Blue Phoenix ligget på '+dk(g.bp)+' kn gennem vandet mod '+dk(g.an)+' kn for de andre RX45-både ('+g.n+' målinger a 4 timer).':''}}
  const n=D.north;$('ntxt').replaceChildren(pill(n.alert?'Nordvind i prognosen':n.fase?(n.side=='S'?'Side: syd':'Side: nord'):'Side vælges ved 55° V','pill '+(n.alert?'cr':'ok')),' '+n.txt+(n.dec?' Ventet beslutning: '+new Date(n.dec).toLocaleDateString('da-DK',{day:'numeric',month:'numeric',timeZone:'Europe/Copenhagen'})+', når båden passerer 55° V'+(n.declat!=null?' (ca. '+dk(n.declat)+'° N)':'')+'.':'')+(!n.fase&&!n.alert?' Tabellen viser linjerne ved normal vind fra Ø–ØNØ.':''));
  const nt=$('ntab').tBodies[0];nt.replaceChildren();(n.rows||[-57,-58.5,-60,-61].map(L=>[L,17+n.slope*(L+61.5),17.15+0.35*(L+61.5)])).forEach(r=>{row(nt,[dk(-r[0])+'° V',dm(r[1],r[0]).split('  ')[0],dm(r[2],r[0]).split('  ')[0]])});
  const s=D.sea;
