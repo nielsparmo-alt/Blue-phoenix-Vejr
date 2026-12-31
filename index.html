@@ -56,13 +56,6 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <ul id="cmpx" style="margin:0;padding-left:18px"></ul>
 <small id="cmpn"></small>
 </section>
-<section id="efs" hidden>
-<h2>Kurs efter kræfter</h2>
-<p id="efh" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600"></p>
-<div style="overflow-x:auto"><table id="eft"><thead><tr><th>Indsats</th><th>Kurs</th><th>Sm/døgn</th><th>Koster</th></tr></thead><tbody></tbody></table></div>
-<p id="efp" class="mute"></p>
-<small id="efn"></small>
-</section>
 <section id="motb">
 <h2>Status</h2>
 <ul id="stl" style="margin:0 0 12px;padding-left:18px"></ul>
@@ -77,14 +70,25 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <p id="frg" class="mute" style="margin:8px 0 0"></p>
 <small>Generelle råd for bådtypen, valgt efter vinden og søen det næste døgn. Besætningen kender båden og afgør selv, hvad der er forsvarligt.</small>
 </section>
-<section id="krs" hidden>
-<h2>Kræfter: hvad giver det at ro?</h2>
-<p id="krr" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600"></p>
-<div style="overflow-x:auto"><table id="krt"><thead><tr><th>Dansk tid</th><th>Fuld kraft</th><th>Let roning</th><th>Uden roning</th></tr></thead><tbody></tbody></table></div>
-<div id="krn"></div>
-<small>Sømil pr. døgn. Fuld kraft og let roning (halv kraft) er fremdrift mod mål. Uden roning er drift med vind og strøm, ikke nødvendigvis mod mål. For drivanker ligger båden stort set stille. Alle grader er kurs over grund på GPS'en; vinden er angivet med den retning, den kommer fra. Tallene er skøn; appen ved ikke, hvor mange der kan ro.</small>
-</section>
 
+<section id="usk">
+<h2>Usikkerhed i vejret</h2>
+<p id="conf"></p>
+<h3 style="margin:14px 0 4px;font-size:15px">Hvor langt frem holder prognosen?</h3>
+<div style="overflow-x:auto"><table id="uskt" style="font-size:12.5px"><thead><tr><th>Døgn</th><th>Vægt</th><th>Modeller</th><th>Ensemble</th></tr></thead><tbody></tbody></table></div>
+<small>Vægt: hvor meget ruteberegningen stoler på prognosen; resten er normal passatvind for årstiden. Vægten falder, jo længere ude døgnet ligger, og jo mere modellerne spreder. Modeller: om ECMWF, GFS og ICON er enige, og i hvor mange af døgnene de ikke er. Ensemble: spændet mellem de 10 % svageste og 10 % stærkeste kørsler, og hvor meget retningen spreder.</small>
+<h3 style="margin:14px 0 4px;font-size:15px">Når modellerne er uenige</h3>
+<p id="uskm" style="margin:0 0 8px"></p>
+<div id="mods" hidden>
+<p id="modc" style="margin:0 0 10px"></p>
+<div style="overflow-x:auto"><table id="modt"><thead><tr><th>Model og vind ved båden</th><th>Bedste kurs</th><th>Rådet koster</th></tr></thead><tbody></tbody></table></div>
+<small id="modn"></small>
+</div>
+<h3 style="margin:14px 0 4px;font-size:15px">Hold øje med</h3>
+<p id="sew" hidden style="margin:0 0 6px;border-left:3px solid var(--wa,#b58c1c);padding-left:10px"></p>
+<ul id="uskw" style="margin:0;padding-left:18px"></ul>
+<p id="uske" class="mute" style="margin:8px 0 0"></p>
+</section>
 <section id="lrs" hidden>
 <h2>Det har vi lært om RX45</h2>
 <p id="lrh" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600"></p>
@@ -93,8 +97,8 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <small id="lrn"></small>
 </section>
 <section id="rad">
-<h2>Anbefalet kurs nu</h2>
-<div><small>Kurs over grund (GPS)</small><b id="cog" style="display:block;font:700 48px/1.05 var(--disp)">–</b><small id="civ"></small></div>
+<h2>Kursen i detaljer</h2>
+<div hidden><small>Kurs over grund (GPS)</small><b id="cog" style="display:block;font:700 48px/1.05 var(--disp)">–</b><small id="civ"></small></div>
 <p id="gps" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600">Styr efter GPS-kursen, ikke efter kompasset eller stævnens retning. Vind, sø og strøm skubber båden sidelæns, så stævnen vil pege et andet sted hen end kursen. Drej, indtil GPS'en viser den anbefalede kurs over grund, og tjek den ved hvert vagtskifte.</p>
 <p id="komp" class="mute"></p>
 <p id="own" style="border-left:3px solid var(--line,#999);padding-left:10px"></p>
@@ -102,7 +106,6 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <div style="overflow-x:auto"><table id="l6"><thead><tr><th>Dansk tid</th><th>Kurs over grund</th></tr></thead><tbody></tbody></table></div>
 <small id="l6n"></small>
 <p id="imp"></p>
-<p id="conf"></p>
 <p id="stab" class="mute"></p>
 <p id="syd"></p>
 <div style="overflow-x:auto"><table id="sens"><thead><tr><th>Kurs</th><th>12 t</th><th>24 t</th><th>Værste fald</th></tr></thead><tbody></tbody></table></div>
@@ -150,25 +153,12 @@ svg text{font:10px var(--body);fill:var(--mute)}svg .lb{fill:var(--ink);font-wei
 <small>Dansk tid. Trackeren sender hver 4. time, og appen regner 12 minutter efter. Vejrmodellerne regnes kl. 00, 06, 12 og 18 UTC; tiderne her er, hvornår de plejer at være klar hos Open-Meteo (målt 25/12: ECMWF ca. 7 timer, GFS og ICON ca. 5½ time efter start). Forsinkelser forekommer.</small>
 </section>
 
-<section>
-<h2>Næste 48 timer</h2>
-<p id="shf" style="margin:0 0 8px"></p>
-<table id="h6"><thead><tr><th>Fra (dansk tid)</th><th>Vind / stød</th><th>Kurs o.g. (GPS)</th></tr></thead><tbody></tbody></table>
-<small id="h6n">Vind ved bådens forventede position. Kurs o.g. er anbefalet kurs over grund, aflæst på GPS'en.</small>
-</section>
 
 <section>
 <h2>Døgn for døgn på ruten</h2>
 <div style="overflow-x:auto"><table id="dtab"><thead><tr><th>Døgn</th><th>Vind / stød</th><th>Dønning</th><th>Modeller</th><th>Dist.</th></tr></thead><tbody></tbody></table></div>
 <small>Vind i knob (middel / kraftigste stød). Dønning: højde og retning den kommer fra; kryds betyder krydssø mod vindsøen. Dist. er sømil pr. døgn. Modeller: om ECMWF, GFS og ICON er enige om vinden; tryk på en række for tallene. <span id="dmix"></span></small>
-<p id="sew" hidden style="margin:10px 0 0;border-left:3px solid var(--wa,#b58c1c);padding-left:10px"></p>
 <p id="mtip" class="mute"></p>
-</section>
-<section id="mods" hidden>
-<h2>Vejret: kurs pr. vejrmodel</h2>
-<p id="modc" style="margin:0 0 10px"></p>
-<div style="overflow-x:auto"><table id="modt"><thead><tr><th>Model og vind ved båden</th><th>Bedste kurs</th><th>Rådet koster</th></tr></thead><tbody></tbody></table></div>
-<small id="modn"></small>
 </section>
 
 <section>
@@ -228,6 +218,28 @@ svg text{font:10px var(--body);fill:var(--mute)}svg .lb{fill:var(--ink);font-wei
 <h2>Sådan regner appen</h2>
 <p class="mute">Positioner kommer fra løbets YB-tracker, som sender hver 4. time. Vind, dønning og strøm kommer fra Open-Meteo. De første 7 døgn bruges vind i 6-timers skridt i et net med 1 grad mellem punkterne, derefter døgnmidler. Det første døgn deles i to ben på 12 timer, så et drej kan tidsfæstes. Ruten regnes derefter på den bedste samlede prognose, og tre modeller (ECMWF, GFS, ICON) sammenlignes ved tre punkter på ruten. Strømmen regnes som døgnmiddel i et net med en halv grad mellem punkterne langs ruten og lægges til bådens fart over grund. ECMWF-ensemblets 51 kørsler bruges til ankomstvinduet og til at vise, hvor sikker kursen er. Vindstød bruges kun til advarsler. I krydssø sættes rofarten op til 35 % ned, fordi båden er svær at styre. Appen ser på tre bølgesystemer (vindsø og to dønninger) hver 6. time: jo højere de er, og jo mere de krydser hinanden, jo større fradrag. Tallet er et skøn. Modellen antager en rofart på <span id="rw">2,0</span> kn gennem vandet (justeres efter bådens egen fart), lægger 6,5 % af vindens fart til i vindens retning og regner med dårligere fremdrift på tværs af og imod vinden. Ruten er den hurtigste gennem prognosen, med et gulv mod syd de sidste 300 sømil. Det er et beslutningsgrundlag, ikke en ordre: skipper kender søen, mandskabet og båden bedst.</p>
 </section>
+<div hidden aria-hidden="true">
+<section id="efs" hidden>
+<h2>Kurs efter kræfter</h2>
+<p id="efh" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600"></p>
+<div style="overflow-x:auto"><table id="eft"><thead><tr><th>Indsats</th><th>Kurs</th><th>Sm/døgn</th><th>Koster</th></tr></thead><tbody></tbody></table></div>
+<p id="efp" class="mute"></p>
+<small id="efn"></small>
+</section>
+<section id="krs" hidden>
+<h2>Kræfter: hvad giver det at ro?</h2>
+<p id="krr" style="border-left:3px solid var(--route);padding-left:10px;font-weight:600"></p>
+<div style="overflow-x:auto"><table id="krt"><thead><tr><th>Dansk tid</th><th>Fuld kraft</th><th>Let roning</th><th>Uden roning</th></tr></thead><tbody></tbody></table></div>
+<div id="krn"></div>
+<small>Sømil pr. døgn. Fuld kraft og let roning (halv kraft) er fremdrift mod mål. Uden roning er drift med vind og strøm, ikke nødvendigvis mod mål. For drivanker ligger båden stort set stille. Alle grader er kurs over grund på GPS'en; vinden er angivet med den retning, den kommer fra. Tallene er skøn; appen ved ikke, hvor mange der kan ro.</small>
+</section>
+<section>
+<h2>Næste 48 timer</h2>
+<p id="shf" style="margin:0 0 8px"></p>
+<table id="h6"><thead><tr><th>Fra (dansk tid)</th><th>Vind / stød</th><th>Kurs o.g. (GPS)</th></tr></thead><tbody></tbody></table>
+<small id="h6n">Vind ved bådens forventede position. Kurs o.g. er anbefalet kurs over grund, aflæst på GPS'en.</small>
+</section>
+</div>
 </main>
 
 <script>
@@ -284,7 +296,7 @@ function draw(){
  if(hrs>9)$('age').append(' ',pill('Forældet data','cr'));
  const lt=iso=>new Date(iso).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'}).replace(':','.');
  $('cog').textContent=a.cog+'°'+(a.cog2?' → '+a.cog2+'°':'');$('civ').textContent=a.band?'interval '+a.band[0]+'–'+a.band[1]+'°':'';$('komp').textContent=a.cog2?'Drej kl. '+lt(a.turn)+' dansk tid.':'Retning '+a.komp+'. Intet drej anbefalet de næste 24 timer.';
- {const t=a.t72,box=$('t72');box.replaceChildren();$('t72s').textContent=t?t.sum:'Vurderingen kommer med næste beregning.';$('t72m').textContent=t&&t.bl?t.bl:'';$('motb').hidden=!(t&&t.st);for(const[id,a]of[['stl',t&&t.st],['nxl',t&&t.nx]]){const u=$(id);u.replaceChildren();(a||[]).forEach(l=>{const li=document.createElement('li');li.style.margin='3px 0';const k=l.indexOf('):');if(id=='nxl'&&k>0){const b=document.createElement('b');b.textContent=l.slice(0,k+2);li.append(b,l.slice(k+2))}else li.textContent=l;u.append(li)})}{const c=D.cmp,a=D.advice;$('cmpc').textContent=a.cog+'°'+(a.cog2?' → '+a.cog2+'°':'');$('cmpi').textContent=a.band?'interval '+a.band[0]+'–'+a.band[1]+'°':'';{let g='';const B=a.band,inb=c=>!B||(c>=B[0]&&c<=B[1]),kl=i=>{const d=new Date(i),o={timeZone:'Europe/Copenhagen'};return d.toLocaleDateString('da-DK',{...o,weekday:'short',day:'numeric',month:'numeric'})+' kl. '+d.toLocaleTimeString('da-DK',{...o,hour:'2-digit'}).slice(0,2)};if(a.cog2!=null&&!inb(a.cog2))g='Ventes at gælde til '+kl(a.turn)+' dansk tid (ca. 12 timer); derefter ca. '+a.cog2+'°.';else{const b=(a.t72&&a.t72.b)||[];let k=-1;for(let i=1;i<b.length;i++)if(b[i].cog!=null&&!inb(b[i].cog)){k=i;break}if(k>0)g='Ventes at gælde til '+b[k].fra+' dansk tid (ca. '+k+' døgn); derefter ca. '+b[k].cog+'°.';else if(b.length)g='Ventes at gælde mindst '+b.length+' døgn, til '+b[b.length-1].til+' dansk tid.'}$('cmpg').textContent=g?g+' Regnes om ved hver position (hver 4. time).':''}{const g0=a.t72&&a.t72.b[0]&&a.t72.b[0].g,ev=g0?g0.eff.v:(a.run24?a.run24/24:null),f=LIVE&&Date.parse(LIVE.t)>Date.parse(D.fix.t)?LIVE:D.fix,st=f.sog<0.8,df=Math.round(((f.cog-a.cog+540)%360)-180);$('cmpv').textContent=ev==null?'':'forventet ca. '+dk(ev,1)+' kn';{const q=a.real;$('cmpr').textContent=!q||!q.pull?'':'Oplysning, ikke råd: Båden trækkes typisk ca. '+Math.abs(q.pull)+'° mod vinden (målt på '+(q.src.indexOf('Blue Phoenix')==0?'jeres egne spor':'RX45-bådenes spor')+'). Op til '+q.cog+'° koster ca. '+(q.h24!=null?dk(q.h24,1):'?')+' time'+(q.h24==1?'':'r')+' pr. døgn; styr imod, hvis kræfterne er til det.'}$('cmpb').textContent=st?'stille':f.cog+'°';$('cmpd').textContent=st?'under 0,8 kn':(df==0?'præcis på rådet':Math.abs(df)+'° '+(df>0?'nord':'syd')+' for rådet'+(a.band&&(f.cog<a.band[0]||f.cog>a.band[1])?', uden for intervallet':', inden for intervallet'));$('cmpw').textContent='fart '+dk(f.sog,1)+' kn'+(f===LIVE?' · ny position kl. '+lt0(f.t):'')}const tb=$('cmpt').tBodies[0],ul=$('cmpx');tb.innerHTML='';ul.replaceChildren();const rw=(v,bold)=>{const r=tb.insertRow();v.forEach(x=>r.insertCell().textContent=x);if(bold)r.style.fontWeight='700'},dt=i=>{const d=new Date(i),o={timeZone:'Europe/Copenhagen'},sd=d.toLocaleDateString('da-DK',o)==new Date(D.fix.t).toLocaleDateString('da-DK',o);return(sd?'':d.toLocaleDateString('da-DK',{...o,day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('da-DK',{...o,hour:'2-digit',minute:'2-digit'})};
+ {const t=a.t72,box=$('t72');box.replaceChildren();$('t72s').textContent=t?t.sum:'Vurderingen kommer med næste beregning.';$('t72m').textContent=t&&t.bl?t.bl:'';$('motb').hidden=!(t&&t.st);for(const[id,a]of[['stl',t&&t.st],['nxl',t&&t.nx]]){const u=$(id);u.replaceChildren();(a||[]).filter(l=>!(id=='stl'&&l.startsWith('Kurs nu:'))).forEach(l=>{const li=document.createElement('li');li.style.margin='3px 0';const k=l.indexOf('):');if(id=='nxl'&&k>0){const b=document.createElement('b');b.textContent=l.slice(0,k+2);li.append(b,l.slice(k+2))}else li.textContent=l;u.append(li)})}{const c=D.cmp,a=D.advice;$('cmpc').textContent=a.cog+'°'+(a.cog2?' → '+a.cog2+'°':'');$('cmpi').textContent=a.band?'interval '+a.band[0]+'–'+a.band[1]+'°':'';{let g='';const B=a.band,inb=c=>!B||(c>=B[0]&&c<=B[1]),kl=i=>{const d=new Date(i),o={timeZone:'Europe/Copenhagen'};return d.toLocaleDateString('da-DK',{...o,weekday:'short',day:'numeric',month:'numeric'})+' kl. '+d.toLocaleTimeString('da-DK',{...o,hour:'2-digit'}).slice(0,2)};if(a.cog2!=null&&!inb(a.cog2))g='Ventes at gælde til '+kl(a.turn)+' dansk tid (ca. 12 timer); derefter ca. '+a.cog2+'°.';else{const b=(a.t72&&a.t72.b)||[];let k=-1;for(let i=1;i<b.length;i++)if(b[i].cog!=null&&!inb(b[i].cog)){k=i;break}if(k>0)g='Ventes at gælde til '+b[k].fra+' dansk tid (ca. '+k+' døgn); derefter ca. '+b[k].cog+'°.';else if(b.length)g='Ventes at gælde mindst '+b.length+' døgn, til '+b[b.length-1].til+' dansk tid.'}$('cmpg').textContent=g?g+' Regnes om ved hver position (hver 4. time).':''}{const g0=a.t72&&a.t72.b[0]&&a.t72.b[0].g,ev=g0?g0.eff.v:(a.run24?a.run24/24:null),f=LIVE&&Date.parse(LIVE.t)>Date.parse(D.fix.t)?LIVE:D.fix,st=f.sog<0.8,df=Math.round(((f.cog-a.cog+540)%360)-180);$('cmpv').textContent=ev==null?'':'forventet ca. '+dk(ev,1)+' kn';{const q=a.real;$('cmpr').textContent=!q||!q.pull?'':'Oplysning, ikke råd: Båden trækkes typisk ca. '+Math.abs(q.pull)+'° mod vinden (målt på '+(q.src.indexOf('Blue Phoenix')==0?'jeres egne spor':'RX45-bådenes spor')+'). Op til '+q.cog+'° koster ca. '+(q.h24!=null?dk(q.h24,1):'?')+' time'+(q.h24==1?'':'r')+' pr. døgn; styr imod, hvis kræfterne er til det.'}$('cmpb').textContent=st?'stille':f.cog+'°';$('cmpd').textContent=st?'under 0,8 kn':(df==0?'præcis på rådet':Math.abs(df)+'° '+(df>0?'nord':'syd')+' for rådet'+(a.band&&(f.cog<a.band[0]||f.cog>a.band[1])?', uden for intervallet':', inden for intervallet'));$('cmpw').textContent='fart '+dk(f.sog,1)+' kn'+(f===LIVE?' · ny position kl. '+lt0(f.t):'')}const tb=$('cmpt').tBodies[0],ul=$('cmpx');tb.innerHTML='';ul.replaceChildren();const rw=(v,bold)=>{const r=tb.insertRow();v.forEach(x=>r.insertCell().textContent=x);if(bold)r.style.fontWeight='700'},dt=i=>{const d=new Date(i),o={timeZone:'Europe/Copenhagen'},sd=d.toLocaleDateString('da-DK',o)==new Date(D.fix.t).toLocaleDateString('da-DK',o);return(sd?'':d.toLocaleDateString('da-DK',{...o,day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('da-DK',{...o,hour:'2-digit',minute:'2-digit'})};
 rw(['Denne app',a.cog+'°',a.band?a.band[0]+'–'+a.band[1]+'°':'–',dt(D.fix.t)],true);
 if(c){c.src.forEach(s=>rw([s.navn,s.cog+'°'+(s.prev!=null?' (før '+s.prev+'°)':''),s.lo!=null?s.lo+'–'+s.hi+'°':'–',dt(s.laest||s.at)]));if(c.near)rw(['Nærmeste '+c.near[1]+' både',c.near[0]+'°','–',dt(D.fix.t)]);if(c.all)rw(['Alle '+c.all[1]+' både',c.all[0]+'°','–',dt(D.fix.t)]);
 (c.txt.length?c.txt:['De andre apps\' råd er ikke aflæst. Tabellen viser kun denne app og de andre bådes kurs.']).forEach(t=>{const li=document.createElement('li');li.style.margin='4px 0';const k=t.indexOf(' siger ');if(k>0){const b=document.createElement('b');b.textContent=t.slice(0,k);li.append(b,t.slice(k))}else li.textContent=t;ul.append(li)});
@@ -303,7 +315,7 @@ $('lrn').textContent='Vindens skub er den andel af vindfarten, båden får med. 
  if(a.imp){$('imp').replaceChildren('Hvor vigtig er kursen? ',pill(a.imp.lab,a.imp.lab=='lav'?'ok':a.imp.lab=='middel'?'wa':'cr'),' '+(a.imp.lab=='lav'?'Kursen betyder lidt lige nu. Ro den kurs, der giver bedst fart og en rolig båd.':a.imp.lab=='middel'?'Hold kursen inden for ca. 10°.':'Kursen er vigtig nu. Hold den så præcist som muligt.')+' 12–24° ved siden af koster ca. '+dk(a.imp.h12)+' t efter 12 timer og '+dk(a.imp.h24)+' t efter et døgn.')}
  const sb=$('sens').tBodies[0];sb.replaceChildren();const ct=v=>v==null?'–':v<0.5?'0 t':'+'+dk(v)+' t';(a.sens||[]).forEach(x=>{const nr=(a.sens||[]).reduce((p,y)=>Math.abs(y[0]-a.cog)<Math.abs(p[0]-a.cog)?y:p)[0]==x[0];row(sb,[x[0]+'°'+(x[0]==a.cog?' (anbefalet)':nr?' (nærmest)':''),ct(x[1]),ct(x[2]),x.length>3?ct(x[3]):'–']);if(nr)sb.lastChild.className='on'});$('sens').hidden=!(a.sens&&a.sens.length);if(a.sens&&a.sens.length){const mn=a.sens.reduce((p,x)=>x[1]<p[1]?x:p);if(mn[0]!=a.cog){const n=document.createElement('p');n.className='mute';n.id='snote';n.textContent='';const o=$('snote');if(o)o.remove();$('sens').parentElement.after(n)}}
  $('wp').textContent='Sigt på '+(a.wp12?dm(a.wp12[0],a.wp12[1])+' om 12 timer og ':'')+dm(a.wp24[0],a.wp24[1])+' om 24 timer (ca. '+a.run24+' sømil). Om 72 timer: '+dm(a.wp72[0],a.wp72[1])+'.';
- if(a.seaAdj)$('komp').textContent+=' Kursen er trukket '+Math.abs(a.seaAdj.to-a.seaAdj.from)+'° mod den roligste kurs i krydssøen (koster ca. '+dk(a.seaAdj.cost)+' t).';if(a.band&&a.cog2)$('komp').textContent+=' Efter drejet '+a.band2[0]+'–'+a.band2[1]+'°.';$('syd').textContent=a.syd?'Sydposition: '+a.syd:'';{const o=a.own;$('own').textContent=!o?'':o.stop?'Fortsæt nuværende GPS-kurs: båden ligger næsten stille ('+dk(o.sog)+' kn), så der er ingen egen kurs at regne på.':'Fortsæt nuværende GPS-kurs '+o.cog+'°: koster ca. '+dk(o.h12)+' t, hvis den holdes i 12 timer, og '+dk(o.h24)+' t ved et døgn'+(o.h24<1?'. Det er inden for usikkerheden; bliv gerne på den.':'.');const q=a.legs6,tb=$('l6').tBodies[0];tb.innerHTML='';if(q){const dg=i=>new Date(i).toLocaleDateString('da-DK',{weekday:'short',timeZone:'Europe/Copenhagen'});q.legs.forEach(x=>{const r=tb.insertRow();r.insertCell().textContent=dg(x.fra)+' '+lt(x.fra)+'–'+lt(x.til);r.insertCell().textContent=x.cog+'°'});$('l6n').textContent=q.use?'Motoren har regnet fire stræk a 6 timer, fordi vinddata kommer hver 6. time. At skifte kurs undervejs giver ca. '+dk(q.gain)+' t.':'Motoren har regnet fire stræk a 6 timer. At skifte kurs undervejs giver kun '+dk(q.gain)+' t, og det er under usikkerheden (1 t). Derfor samme kurs'+(a.cog2?' pr. 12 timer.':' hele døgnet.')+' Rådet regnes om ved hver ny position, hver 4. time.'}}li('warn',a.warn);li('why',a.why);
+ if(a.seaAdj)$('komp').textContent+=' Kursen er trukket '+Math.abs(a.seaAdj.to-a.seaAdj.from)+'° mod den roligste kurs i krydssøen (koster ca. '+dk(a.seaAdj.cost)+' t).';if(a.band&&a.cog2)$('komp').textContent+=' Efter drejet '+a.band2[0]+'–'+a.band2[1]+'°.';$('syd').textContent=a.syd?'Sydposition: '+a.syd:'';{const o=a.own;$('own').textContent=!o?'':o.stop?'Fortsæt nuværende GPS-kurs: båden ligger næsten stille ('+dk(o.sog)+' kn), så der er ingen egen kurs at regne på.':'Fortsæt nuværende GPS-kurs '+o.cog+'°: koster ca. '+dk(o.h12)+' t, hvis den holdes i 12 timer, og '+dk(o.h24)+' t ved et døgn'+(o.h24<1?'. Det er inden for usikkerheden; bliv gerne på den.':'.');const q=a.legs6,tb=$('l6').tBodies[0];tb.innerHTML='';if(q){const dg=i=>new Date(i).toLocaleDateString('da-DK',{weekday:'short',timeZone:'Europe/Copenhagen'});q.legs.forEach(x=>{const r=tb.insertRow();r.insertCell().textContent=dg(x.fra)+' '+lt(x.fra)+'–'+lt(x.til);r.insertCell().textContent=x.cog+'°'});$('l6n').textContent=q.use?'Motoren har regnet fire stræk a 6 timer, fordi vinddata kommer hver 6. time. At skifte kurs undervejs giver ca. '+dk(q.gain)+' t.':'Motoren har regnet fire stræk a 6 timer. At skifte kurs undervejs giver kun '+dk(q.gain)+' t, og det er under usikkerheden (1 t). Derfor samme kurs'+(a.cog2?' pr. 12 timer.':' hele døgnet.')+' Rådet regnes om ved hver ny position, hver 4. time.'}}{const VW=l=>/^Prognosen antyder|^\d\d\/\d\d: /.test(l),W=a.warn||[];li('warn',W.filter(l=>!VW(l)));li('uskw',W.filter(l=>VW(l)&&!(D.seW&&l==D.seW.txt)));li('why',(a.why||[]).filter(l=>/^Ankomst|^Firerne/.test(l)))}
  $('dtf').textContent=Math.round(f.dtf)+' sømil';$('sog').textContent=dk(f.sog)+' kn / '+f.cog+'°';
  $('eta').textContent=D.eta.paceDate?'ca. '+dag(D.eta.paceDate):dag(D.eta.date);$('etan').textContent=D.eta.paceDate?'efter tempoet siden start. Modellen siger '+dag(D.eta.date)+', men har hidtil været for hurtig.':'';$('rk').textContent='nr. '+D.rank.four+' af '+D.rank.fours;$('rw').textContent=dk(D.r,2);
  const tb=$('dtab').tBodies[0];tb.replaceChildren();
@@ -327,6 +339,17 @@ $('lrn').textContent='Vindens skub er den andel af vindfarten, båden får med. 
  if(e.hold!=null)row(al,['Hold nuværende kurs '+f.cog+'° i 24 t, derefter anbefalet',dur(e.opt+e.hold),'+'+Math.max(0,Math.round(e.hold))+' t']);
  $('altn').textContent=(e.paceDate?'Ankomstspændet øverst går fra modellens tid til tempoet siden start ('+dk(e.vmg0,2)+' kn mod mål). ':'')+(e.range?(e.rsrc=='ens'?'Samme rute med ensemblets svage (p10) og stærke (p90) vind: ':'Samme rute med GFS- eller ICON-vind: ')+Math.round(e.range[0]-e.opt)+' til +'+Math.round(e.range[1]-e.opt)+' timer. ':'')+'Efter prognosens 8 til 9 dage er alt klimatologi, så ankomstdatoen kan sagtens flytte sig et par døgn. Forskelle under 3 til 4 timer mellem ruter er støj.';
  {const F=D.fart;$('frt').hidden=!F;if(F){$('frh').textContent=F.head;const ol=$('frl');ol.replaceChildren();F.tips.forEach(t=>{const li=document.createElement('li'),st=document.createElement('b');st.textContent=t[0]+'. ';li.style.margin='0 0 5px';li.append(st,t[1]);ol.append(li)});const g=F.gap;$('frg').textContent=g?'Målt: i '+(g.hi>90?'over '+g.lo:g.lo+'–'+g.hi)+' kn vind har Blue Phoenix ligget på '+dk(g.bp)+' kn gennem vandet mod '+dk(g.an)+' kn for de andre RX45-både ('+g.n+' målinger a 4 timer).':''}}
+ {const dm=k=>+k.slice(8)+'/'+(+k.slice(5,7)),DY=D.days||[],tb=$('uskt').tBodies[0];tb.replaceChildren();
+ [[0,2,'1–3'],[3,6,'4–7'],[7,13,'8–14']].forEach(([a0,b0,lab])=>{const g=DY.filter(x=>x.n>=a0&&x.n<=b0);if(!g.length)return;const mx=g.map(x=>x.mix==null?100:x.mix),mm=g.filter(x=>x.m),bad=mm.filter(x=>x.m.lab!='enige'),e=g.filter(x=>x.e),sp=e.length?e.reduce((s,x)=>s+(x.e[2]-x.e[0]),0)/e.length:null,ds=e.length?e.reduce((s,x)=>s+x.e[3],0)/e.length:null,c=document.createElement('span');
+  if(!mm.length)c.textContent='ingen sammenligning';else c.append(pill(!bad.length?'enige':bad.some(x=>x.m.lab=='uenige')?'uenige':'delvist',(!bad.length?'ok':bad.some(x=>x.m.lab=='uenige')?'cr':'wa')),bad.length?' '+bad.length+'/'+mm.length:'');
+  row(tb,[lab,Math.min(...mx)==Math.max(...mx)?Math.min(...mx)+' %':Math.min(...mx)+'–'+Math.max(...mx)+' %',c,sp==null?'–':'±'+dk(sp/2,0)+' kn, ±'+Math.round(ds)+'°'])});
+ const mm=DY.filter(x=>x.m),bad=mm.filter(x=>x.m.lab!='enige'),f=bad[0];let t;
+ if(!mm.length)t='Der er ingen modelsammenligning i denne beregning.';
+ else if(!f)t='ECMWF, GFS og ICON er enige om vinden alle de '+mm.length+' døgn, de sammenlignes.';
+ else{const sp=Math.max(...bad.map(x=>x.m.sp||0)),ds=Math.max(...bad.map(x=>x.m.ds||0));t=(f.n>0?'ECMWF, GFS og ICON er enige om vinden de første '+f.n+' døgn. ':'')+'Fra '+dm(f.k)+' er de '+(bad.some(x=>x.m.lab=='uenige')?'uenige':'delvist uenige')+' ('+bad.map(x=>dm(x.k)).join(', ')+'): forskel op til '+dk(sp)+' kn'+(ds>=20?' og '+Math.round(ds)+'° i retning':'')+'. ';
+  t+=f.n>=3?'Kursen nu bestemmes mest af vinden de første 2–3 døgn, så uenigheden flytter ankomsttiden mere end kursen i dag. Den får betydning for kursen, når de døgn rykker nærmere.':'Uenigheden ligger inden for de døgn, der bestemmer kursen nu. Læg derfor mere vægt på intervallet end på det præcise tal, og se tabellen herunder.'}
+ $('uskm').textContent=t+' Appen skifter først kurs, når gevinsten er større end usikkerheden.';
+ const e=D.eta,r=e&&e.range;$('uske').textContent=e?'Ankomst: vejret alene giver et spænd på ca. '+(r?Math.max(1,Math.round(r[1]-r[0])):'?')+' timer mellem ensemblernes yderpunkter. Forskellen mellem modellens '+dag(e.date)+(e.paceDate?' og de mere sandsynlige '+dag(e.paceDate):'')+' skyldes bådens fart, ikke vejret.':''}
  const n=D.north;$('ntxt').replaceChildren(pill(n.alert?'Nordvind i prognosen':n.fase?(n.side=='S'?'Side: syd':'Side: nord'):'Side vælges ved 55° V','pill '+(n.alert?'cr':'ok')),' '+n.txt+(n.dec?' Ventet beslutning: '+new Date(n.dec).toLocaleDateString('da-DK',{day:'numeric',month:'numeric',timeZone:'Europe/Copenhagen'})+', når båden passerer 55° V'+(n.declat!=null?' (ca. '+dk(n.declat)+'° N)':'')+'.':'')+(!n.fase&&!n.alert?' Tabellen viser linjerne ved normal vind fra Ø–ØNØ.':''));
  const nt=$('ntab').tBodies[0];nt.replaceChildren();(n.rows||[-57,-58.5,-60,-61].map(L=>[L,17+n.slope*(L+61.5),17.15+0.35*(L+61.5)])).forEach(r=>{row(nt,[dk(-r[0])+'° V',dm(r[1],r[0]).split('  ')[0],dm(r[2],r[0]).split('  ')[0]])});
  const s=D.sea;
