@@ -449,6 +449,11 @@ try{(()=>{const Rr=Math.PI/180,tn=T0/1e3,H=rd('hist.json')||rd('gh/hist.json'),P
   for(const [h,lab] of wins){if(h<20)continue;const my=trk(26,h);if(!my)continue;const S=[],V=[],M=[];for(const m of F4){const t=trk(m,h);if(!t)continue;(t.c<248?S:t.c>=255?V:M).push(t)}
    const av=(l,k)=>l.length?r1(l.reduce((s,x)=>s+x[k],0)/l.length):null;sv.push({lab,h,syd:{n:S.length,g:av(S,'g'),s:av(S,'s'),c:av(S,'c')},vest:{n:V.length,g:av(V,'g'),s:av(V,'s'),c:av(V,'c')},mid:{n:M.length,g:av(M,'g')},me:{g:r1(my.g),s:r1(my.s),c:Math.round(my.c)}})}
   if(sv.length)out.sv=sv}
+ // You Row Girl (29) som fast proeve paa sydkursen: afstand til maal og breddegrad mod Blue Phoenix, doegn for doegn siden 30/12 aften
+ {const S0=Date.parse('2026-12-30T20:00:00Z')/1e3,ts=[];for(let t=tn;t>S0+6*3600;t-=86400)ts.push(t);ts.push(S0);const rows=[];
+  for(const t of ts.reverse()){const a=at(29,t),b=at(26,t);if(!a||!b)continue;const a0=at(29,t-86400),b0=at(26,t-86400),cg=(x,y)=>x&&y&&y[0]-x[0]>18*3600?Math.round(nrm(Math.atan2((y[2]-x[2])*Math.cos(y[1]*Rr),y[1]-x[1])/Rr)):null;
+   rows.push([new Date(t*1e3).toISOString(),r1(b[3]-a[3]),r1((b[1]-a[1])*60),cg(a0,a),cg(b0,b)])}
+  if(rows.length>=2)out.yrg={rows}}
  // 1. fartmaaler: Blue Phoenix mod de andre RX45 i samme tidsrum (fart gennem vandet, 4-timers stykker fra laer.json)
  {const O=LAER&&LAER.obs;if(O&&O.length){const tm=Math.max(...O.map(o=>o.t)),w=o=>o.v-o.ctail,av=l=>l.length?r2(l.reduce((s,o)=>s+w(o),0)/l.length):null,A=O.filter(o=>o.m==26),B=O.filter(o=>o.m!=26),nat=o=>{const lh=(((o.t-7200)/3600+LON/15)%24+24)%24;return lh<6.5||lh>=18.5},l24=o=>o.t>tm-86400+600,l72=o=>o.t>tm-3*86400+600;
    const dz={};for(const o of O){const k=new Date(o.t*1e3-2*36e5).toISOString().slice(0,10);(dz[k]=dz[k]||[[],[]])[o.m==26?0:1].push(o)}
