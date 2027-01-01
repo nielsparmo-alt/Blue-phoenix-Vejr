@@ -1,0 +1,25 @@
+name: Blue Phoenix server
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: blue-phoenix-server
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Opdater og kontroller beregning
+        run: |
+          set -eu
+          base=https://blue-phoenix-atlantic.blondebluebird256.chatgpt.site
+          for attempt in 1 2; do
+            if curl -fsS --max-time 80 "$base/run" -o run.json &&
+               curl -fsS --max-time 25 "$base/report?t=$(date +%s)" -o report.json &&
+               jq -e --slurpfile r run.json '(.stop == true and .gps == $r[0].gps) or (.ts == $r[0].ts and .gps == $r[0].gps and .basis == $r[0].basis and .offline == false and (now-.ts < 900) and (.ts <= now))' report.json; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
