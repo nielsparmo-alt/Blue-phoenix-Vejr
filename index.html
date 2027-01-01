@@ -59,9 +59,16 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <section id="motb">
 <h2>Status</h2>
 <ul id="stl" style="margin:0 0 12px;padding-left:18px"></ul>
-<h2>De næste 72 timer</h2>
-<ul id="nxl" style="margin:0 0 8px;padding-left:18px"></ul>
-<p id="t72m" style="font-weight:600;margin:0"></p>
+<h2>De næste 24 timer</h2>
+<p id="n24" style="font-weight:600;margin:0 0 8px"></p>
+<div id="d24"></div>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Døgn 2 og 3</summary>
+<ul id="nxl" style="margin:8px 0 8px;padding-left:18px"></ul>
+<p id="t72m" style="font-weight:600;margin:0 0 8px"></p>
+<p class="mute" style="margin:0 0 4px">Urskiverne gælder midt i hver periode; teksten under dem bruger døgnets højeste sø.</p>
+<p id="t72s"></p>
+<div id="t72"></div>
+</details>
 </section>
 <section id="frt" hidden>
 <h2>Fart: det vigtigste nu</h2>
@@ -92,6 +99,12 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <section id="stv" hidden>
 <h2>Strategivagt</h2>
 <ul id="stvl" style="list-style:none;margin:0;padding:0"></ul>
+<div id="sepb" hidden style="margin:12px 0 10px;border-left:3px solid var(--wa,#b58c1c);padding-left:10px">
+<h3 id="seph" style="margin:0 0 4px;font-size:15px"></h3>
+<p id="sept" style="margin:0 0 8px"></p>
+<table id="sepx" style="font-size:12.5px"><thead><tr><th>Vinden</th><th>Kurs</th><th>Bredde</th><th>Fejl koster</th></tr></thead><tbody></tbody></table>
+<p id="sepn" class="mute" style="margin:8px 0 0;font-size:13px"></p>
+</div>
 <small>De få ting, der kan ændre den langsigtede kurs. Grøn: intet at gøre. Gul: hold øje. Rød: får betydning for kursen inden for få døgn.</small>
 </section>
 <section id="usk">
@@ -144,12 +157,6 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <ul id="why"></ul>
 </section>
 
-<section>
-<h2>72 timer i detaljer</h2>
-<p class="mute" style="margin:0 0 4px">Urskiverne gælder midt i hver periode; teksten under dem bruger døgnets højeste sø.</p>
-<p id="t72s"></p>
-<div id="t72"></div>
-</section>
 
 <style>
 svg{display:block;width:100%;height:auto;background:var(--sea);border-radius:8px}
@@ -385,6 +392,12 @@ $('lrn').textContent='Vindens skub er den andel af vindfarten, båden får med. 
   const tb=$('hvt').tBodies[0];tb.replaceChildren();Hv.rows.forEach(x=>{const c=document.createElement('span');const nm=NAMES[x.m]||'#'+x.m;c.textContent=(nm.length>17?nm.slice(0,16)+'…':nm)+(x.rx?' RX':'');row(tb,[c,x.c+'°',sg(x.dg),sg(x.fart),sg(x.kurs)])})}
  const S=D.sv;if(S){const tb=$('svt').tBodies[0];tb.replaceChildren();const c=x=>x.n?dk(x.g)+' ('+x.n+')':'ingen';S.forEach(x=>row(tb,[x.lab,c(x.syd),c(x.vest),dk(x.me.g)]));const b=S.slice().reverse().find(x=>x.syd.n>=2&&x.vest.n>=2);$('svh').textContent=b?(Math.abs(b.syd.g-b.vest.g)<=2?'Ingen klar forskel endnu':b.syd.g>b.vest.g?'Syd betaler sig bedst lige nu':'Vest betaler sig bedst lige nu')+': '+dk(b.syd.g)+' mod '+dk(b.vest.g)+' sømil mod mål pr. døgn ('+b.lab.toLowerCase()+'). Syd-bådene har til gengæld flyttet sig '+dk(b.syd.s,0)+' sømil sydpå pr. døgn mod '+dk(b.vest.s,0)+'. Om det betaler sig, viser sig, når vinden drejer.':'For få både i en af grupperne til at sammenligne.'}
  const Vg=D.vagt;$('stv').hidden=!Vg;if(Vg){const ul=$('stvl');ul.replaceChildren();Vg.forEach(w=>{const li=document.createElement('li');li.style.margin='0 0 8px';const b=document.createElement('b');b.textContent=' '+w.lab+'. ';li.append(pill(w.st=='ok'?'grøn':w.st=='wa'?'gul':'rød',w.st),b,w.txt);ul.append(li)})}}
+ {const b=$('t72'),d=$('d24');d.replaceChildren();if(b){const ks=[...b.children],i0=ks.findIndex(e=>e.tagName=='H3');if(i0>=0){let i1=ks.findIndex((e,i)=>i>i0&&e.tagName=='H3');if(i1<0)i1=ks.length;ks.slice(i0+1,i1).forEach(e=>{if(/^Kræfter:/.test(e.textContent))e.remove();else{e.style.margin='0 0 6px';d.append(e)}});ks[i0].remove()}}const u=$('nxl'),l=u&&u.firstElementChild;if(l){const t=l.textContent,k=t.indexOf('):');$('n24').textContent=k>0?t.slice(k+2).trim()+' '+t.slice(t.indexOf('('),k+1):t;l.remove()}}
+ {const q=D.sep;$('sepb').hidden=!q;if(q){const dm=k=>+k.slice(8)+'/'+(+k.slice(5,7)),rg=q.fra==q.til?dm(q.fra):(+q.fra.slice(8))+'.–'+dm(q.til),ab=Math.abs(q.dS),ts=x=>x==null?'?':dk(x)+' t';
+  $('seph').replaceChildren('Plan for vinden fra SØ '+rg+' ',pill(q.valg=='vent'?'hold kursen':q.valg=='forbered'?'læg sydligere nu':q.valg=='ens'?'intet at gøre endnu':'uafklaret',q.valg=='forbered'?'cr':'ok'));
+  $('sept').textContent=q.valg=='ens'?'De to planer følger samme kurs, til vinden begynder. Der er intet at vinde ved at flytte båden nu.':q.valg=='vent'?'Hold kursen. At forberede sig ved at lægge båden '+dk(ab,0)+' sømil '+(q.dS>0?'sydligere':'nordligere')+' inden '+dm(q.fra)+' koster ca. '+ts(q.regI)+', hvis vinden udebliver. At lade være koster kun ca. '+ts(q.regK)+', hvis den kommer. Med '+q.p+' % vægt på prognosen betaler forsikringen sig ikke.':q.valg=='forbered'?'Læg kursen '+(q.dS>0?'sydligere':'nordligere')+' nu: ca. '+q.kom.c+'° i snit frem til '+dm(q.fra)+', så båden ligger '+dk(ab,0)+' sømil '+(q.dS>0?'sydligere':'nordligere')+', når vinden begynder. Det koster ca. '+ts(q.regI)+', hvis vinden udebliver, men sparer ca. '+ts(q.regK)+', hvis den kommer. Med '+q.p+' % vægt på prognosen betaler forsikringen sig.':'Planen kunne ikke regnes færdig i denne kørsel.';
+  const tb=$('sepx').tBodies[0];tb.replaceChildren();row(tb,['kommer',q.kom.c+'°',dk(q.kom.lat,1)+'° N',ts(q.regK)]);row(tb,['udebliver',q.ikke.c+'°',dk(q.ikke.lat,1)+'° N',ts(q.regI)]);
+  $('sepn').textContent='Kurs er den bedste kurs i snit frem til vinden begynder. Fejl koster: tabet ved at have fulgt den anden plan. Bredde er bådens breddegrad '+dm(q.fra)+' kl. 01 dansk tid på den bedste rute i hvert tilfælde'+(q.app?'; appens nuværende rute ligger på '+dk(q.app.lat,2)+'° N':'')+'. Vinden selv koster ca. '+dk(Math.max(0,q.kom.t-q.ikke.t),0)+' timer, uanset hvad I gør. Planen regnes om ved hver kørsel. Fra '+dm(q.laas.slice(0,10))+', tre døgn før, er prognosen målt til at være god nok, og dér bør beslutningen ligge fast. Når vinden kommer: sværdet ned, roret nær midten, og hold GPS-kursen; fartrådene skifter selv til sidevind.'}}
  const n=D.north;$('ntxt').replaceChildren(pill(n.alert?'Nordvind i prognosen':n.fase?(n.side=='S'?'Side: syd':'Side: nord'):'Side vælges ved 55° V','pill '+(n.alert?'cr':'ok')),' '+n.txt+(n.dec?' Ventet beslutning: '+new Date(n.dec).toLocaleDateString('da-DK',{day:'numeric',month:'numeric',timeZone:'Europe/Copenhagen'})+', når båden passerer 55° V'+(n.declat!=null?' (ca. '+dk(n.declat)+'° N)':'')+'.':'')+(!n.fase&&!n.alert?' Tabellen viser linjerne ved normal vind fra Ø–ØNØ.':''));
  const nt=$('ntab').tBodies[0];nt.replaceChildren();(n.rows||[-57,-58.5,-60,-61].map(L=>[L,17+n.slope*(L+61.5),17.15+0.35*(L+61.5)])).forEach(r=>{row(nt,[dk(-r[0])+'° V',dm(r[1],r[0]).split('  ')[0],dm(r[2],r[0]).split('  ')[0]])});
  const s=D.sea;
