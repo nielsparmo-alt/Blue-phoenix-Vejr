@@ -71,6 +71,29 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}#warn li{color:var(--crit);fo
 <small>Generelle råd for bådtypen, valgt efter vinden og søen det næste døgn. Besætningen kender båden og afgør selv, hvad der er forsvarligt.</small>
 </section>
 
+<section id="fms" hidden>
+<h2>Fartmåler: Blue Phoenix mod de andre RX45</h2>
+<p id="fmh" style="margin:0 0 8px"></p>
+<table id="fmt" style="font-size:13px"><thead><tr><th></th><th>Blue Phoenix</th><th>Andre RX45</th><th>Forskel</th></tr></thead><tbody></tbody></table>
+<h3 style="margin:12px 0 4px;font-size:15px">Dag for dag</h3>
+<table id="fmd" style="font-size:13px"><thead><tr><th>Døgn</th><th>Blue Phoenix</th><th>Andre RX45</th><th>Forskel</th></tr></thead><tbody></tbody></table>
+<small id="fmn"></small>
+</section>
+<section id="hvs" hidden>
+<h2>Feltet: hvem vinder på os, og hvorfor</h2>
+<p id="hvh" style="margin:0 0 8px"></p>
+<div style="overflow-x:auto"><table id="hvt" style="font-size:12.5px"><thead><tr><th>Båd</th><th>Kurs</th><th>Vundet</th><th>Fart</th><th>Kurs</th></tr></thead><tbody></tbody></table></div>
+<small>Seneste døgn. Kurs: bådens kurs over grund. Vundet: sømil, båden har taget mere mod mål end Blue Phoenix (minus: tabt). Fart: den del, der skyldes flere sejlede sømil. Kurs (sidste kolonne): den del, der skyldes en kurs, som peger bedre mod mål. RX = samme bådtype.</small>
+<h3 style="margin:14px 0 4px;font-size:15px">Syd mod vest: hvad betaler sig?</h3>
+<p id="svh" style="margin:0 0 8px"></p>
+<div style="overflow-x:auto"><table id="svt" style="font-size:12.5px"><thead><tr><th>Periode</th><th>Syd</th><th>Vest</th><th>Jer</th></tr></thead><tbody></tbody></table></div>
+<small>Firerne uden Blue Phoenix, delt efter deres kurs over grund i perioden: syd er under 248°, vest er 255° og over. Tallet er sømil tættere på mål pr. døgn; i parentes antal både. De hurtigste hold ligger længere fremme i andet vejr, så forskellen er ikke kun kursen.</small>
+</section>
+<section id="stv" hidden>
+<h2>Strategivagt</h2>
+<ul id="stvl" style="list-style:none;margin:0;padding:0"></ul>
+<small>De få ting, der kan ændre den langsigtede kurs. Grøn: intet at gøre. Gul: hold øje. Rød: får betydning for kursen inden for få døgn.</small>
+</section>
 <section id="usk">
 <h2>Usikkerhed i vejret</h2>
 <p id="conf"></p>
@@ -162,9 +185,10 @@ svg text{font:10px var(--body);fill:var(--mute)}svg .lb{fill:var(--ink);font-wei
 </section>
 
 <section>
-<h2>Rutevalg sammenlignet</h2>
+<details><summary style="cursor:pointer"><h2 style="display:inline">Rutevalg sammenlignet</h2></summary>
 <table id="alt"><tbody></tbody></table>
 <small id="altn"></small>
+</details>
 </section>
 
 <section id="nord">
@@ -183,19 +207,21 @@ svg text{font:10px var(--body);fill:var(--mute)}svg .lb{fill:var(--ink);font-wei
 </section>
 
 <section>
-<h2>Andre bådes kurs lige nu</h2>
+<details><summary style="cursor:pointer"><h2 style="display:inline">Andre bådes kurs lige nu</h2></summary>
 <p class="mute" id="oth0"></p>
 <h3>RX-bådene</h3>
 <div style="overflow-x:auto"><table id="rx"><thead><tr><th>Båd</th><th>Type</th><th>Kurs</th><th>kn</th><th>Fra jer, sm</th><th>Til mål</th></tr></thead><tbody></tbody></table></div>
 <h3>De nærmeste både</h3>
 <div style="overflow-x:auto"><table id="near"><thead><tr><th>Båd</th><th>Type</th><th>Kurs</th><th>kn</th><th>Fra jer, sm</th><th>Til mål</th></tr></thead><tbody></tbody></table></div>
 <small>Kurs og fart er trackerens gennemsnit over de seneste 4 timer. Fra jer er afstand i sømil og retning set fra Blue Phoenix. Til mål er forskellen til jer: minus betyder tættere på Antigua.</small>
+</details>
 </section>
 
 <section>
-<h2>Sø og felt</h2>
+<details><summary style="cursor:pointer"><h2 style="display:inline">Sø og felt</h2></summary>
 <p id="sea"></p>
 <p id="fl"></p>
+</details>
 </section>
 
 <section>
@@ -350,6 +376,15 @@ $('lrn').textContent='Vindens skub er den andel af vindfarten, båden får med. 
   t+=f.n>=3?'Kursen nu bestemmes mest af vinden de første 2–3 døgn, så uenigheden flytter ankomsttiden mere end kursen i dag. Den får betydning for kursen, når de døgn rykker nærmere.':'Uenigheden ligger inden for de døgn, der bestemmer kursen nu. Læg derfor mere vægt på intervallet end på det præcise tal, og se tabellen herunder.'}
  $('uskm').textContent=t+' Appen skifter først kurs, når gevinsten er større end usikkerheden.';
  const e=D.eta,r=e&&e.range;$('uske').textContent=e?'Ankomst: vejret alene giver et spænd på ca. '+(r?Math.max(1,Math.round(r[1]-r[0])):'?')+' timer mellem ensemblernes yderpunkter. Forskellen mellem modellens '+dag(e.date)+(e.paceDate?' og de mere sandsynlige '+dag(e.paceDate):'')+' skyldes bådens fart, ikke vejret.':''}
+ {const sg=x=>(x>0?'+':x<0?'−':'')+dk(Math.abs(x)),kn=x=>x==null?'–':dk(x,2)+' kn';
+ const M=D.fm;$('fms').hidden=!M;if(M){const g=M.d24.bp!=null&&M.d24.an!=null?M.d24.bp-M.d24.an:null,g3=M.d72.bp-M.d72.an;$('fmh').replaceChildren(pill(g==null?'ingen tal':g>=-0.1?'på niveau':g>=-0.3?'lidt under':'under',g==null?'wa':g>=-0.1?'ok':g>=-0.3?'wa':'cr'),' '+(g==null?'':'Seneste døgn gik Blue Phoenix '+dk(M.d24.bp,2)+' kn gennem vandet mod '+dk(M.d24.an,2)+' kn for de andre RX45-både i samme tidsrum. Det svarer til ca. '+Math.round(Math.abs(g)*24)+' sømil på et døgn.'));
+  const tb=$('fmt').tBodies[0];tb.replaceChildren();[['Seneste døgn',M.d24],['Seneste 3 døgn',M.d72],['Dag (3 døgn)',M.dag],['Nat (3 døgn)',M.nat]].forEach(([l,x])=>{if(x.bp!=null&&x.an!=null)row(tb,[l,kn(x.bp),kn(x.an),sg(Math.round((x.bp-x.an)*100)/100)])});
+  const td=$('fmd').tBodies[0];td.replaceChildren();M.days.slice().reverse().forEach(x=>row(td,[+x[0].slice(8)+'/'+(+x[0].slice(5,7)),kn(x[1]),kn(x[2]),sg(Math.round((x[1]-x[2])*100)/100)]));
+  $('fmn').textContent='Fart gennem vandet: fart over grund minus strømmen langs kursen, i 4-timers stykker. Tal til '+new Date(M.til).toLocaleString('da-DK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'})+' dansk tid. Brug måleren til at se, om et skift af trim, pladser eller sværd gav noget: sammenlign forskellen før og efter.'}
+ const Hv=D.hvem;$('hvs').hidden=!Hv&&!D.sv;if(Hv){const n=Hv.near,r=Hv.rx,f=x=>(x.dg>=0?'vandt ':'tabte ')+dk(Math.abs(x.dg))+' sømil på jer ('+sg(x.fart)+' på fart, '+sg(x.kurs)+' på kurs)';$('hvh').textContent='Seneste døgn gik Blue Phoenix '+Hv.me.c+'° med '+dk(Hv.me.kn,2)+' kn og kom '+dk(Hv.me.g)+' sømil tættere på mål. De andre RX45-både '+f(r)+' i snit; de seks nærmeste både '+f(n)+'.';
+  const tb=$('hvt').tBodies[0];tb.replaceChildren();Hv.rows.forEach(x=>{const c=document.createElement('span');const nm=NAMES[x.m]||'#'+x.m;c.textContent=(nm.length>17?nm.slice(0,16)+'…':nm)+(x.rx?' RX':'');row(tb,[c,x.c+'°',sg(x.dg),sg(x.fart),sg(x.kurs)])})}
+ const S=D.sv;if(S){const tb=$('svt').tBodies[0];tb.replaceChildren();const c=x=>x.n?dk(x.g)+' ('+x.n+')':'ingen';S.forEach(x=>row(tb,[x.lab,c(x.syd),c(x.vest),dk(x.me.g)]));const b=S.slice().reverse().find(x=>x.syd.n>=2&&x.vest.n>=2);$('svh').textContent=b?(Math.abs(b.syd.g-b.vest.g)<=2?'Ingen klar forskel endnu':b.syd.g>b.vest.g?'Syd betaler sig bedst lige nu':'Vest betaler sig bedst lige nu')+': '+dk(b.syd.g)+' mod '+dk(b.vest.g)+' sømil mod mål pr. døgn ('+b.lab.toLowerCase()+'). Syd-bådene har til gengæld flyttet sig '+dk(b.syd.s,0)+' sømil sydpå pr. døgn mod '+dk(b.vest.s,0)+'. Om det betaler sig, viser sig, når vinden drejer.':'For få både i en af grupperne til at sammenligne.'}
+ const Vg=D.vagt;$('stv').hidden=!Vg;if(Vg){const ul=$('stvl');ul.replaceChildren();Vg.forEach(w=>{const li=document.createElement('li');li.style.margin='0 0 8px';const b=document.createElement('b');b.textContent=' '+w.lab+'. ';li.append(pill(w.st=='ok'?'grøn':w.st=='wa'?'gul':'rød',w.st),b,w.txt);ul.append(li)})}}
  const n=D.north;$('ntxt').replaceChildren(pill(n.alert?'Nordvind i prognosen':n.fase?(n.side=='S'?'Side: syd':'Side: nord'):'Side vælges ved 55° V','pill '+(n.alert?'cr':'ok')),' '+n.txt+(n.dec?' Ventet beslutning: '+new Date(n.dec).toLocaleDateString('da-DK',{day:'numeric',month:'numeric',timeZone:'Europe/Copenhagen'})+', når båden passerer 55° V'+(n.declat!=null?' (ca. '+dk(n.declat)+'° N)':'')+'.':'')+(!n.fase&&!n.alert?' Tabellen viser linjerne ved normal vind fra Ø–ØNØ.':''));
  const nt=$('ntab').tBodies[0];nt.replaceChildren();(n.rows||[-57,-58.5,-60,-61].map(L=>[L,17+n.slope*(L+61.5),17.15+0.35*(L+61.5)])).forEach(r=>{row(nt,[dk(-r[0])+'° V',dm(r[1],r[0]).split('  ')[0],dm(r[2],r[0]).split('  ')[0]])});
  const s=D.sea;
